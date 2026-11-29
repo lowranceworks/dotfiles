@@ -8,7 +8,7 @@ packages added with `pi install`.
 - `theme` is chezmoi-managed and always wins.
 - `defaultProvider`/`defaultModel`/`defaultThinkingLevel` are seeds:
   they only fill in when absent, so a Ctrl+S change is never reverted.
-  A one-time script migrates existing defaults to Ollama Cloud.
+  A one-time script migrates existing defaults to CodingPass.
 - Packages declared in `.chezmoidata/pi-packages.toml` are unioned into
   `packages`. A companion run_onchange script actually installs them
   (`pi install`), since declaring a package here only makes pi load it if
@@ -19,7 +19,7 @@ packages added with `pi install`.
 {{- if trim .chezmoi.stdin -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- $seeds := dict "defaultThinkingLevel" "high" "defaultProvider" "ollama-cloud" "defaultModel" "glm-5.3:cloud" -}}
+{{- $seeds := dict "defaultThinkingLevel" "high" "defaultProvider" "codingpass" "defaultModel" "claude-opus-5-5" -}}
 {{- $current = merge $current $seeds -}}
 {{- $_ := set $current "theme" "catppuccin-latte/catppuccin-frappe" -}}
 {{- $packages := index $current "packages" | default list -}}

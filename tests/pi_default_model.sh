@@ -13,21 +13,21 @@ render_settings() {
         --override-data "{\"mlb\":$1,\"piPackages\":[]}" cat "$settings"
 }
 
-# A fresh Mac of either profile starts with Ollama.
+# A fresh Mac of either profile starts with CodingPass.
 for mlb in true false; do
     rm -f "$settings"
-    render_settings "$mlb" | jq -e '.defaultProvider == "ollama-cloud" and .defaultModel == "glm-5.3:cloud"' >/dev/null
+    render_settings "$mlb" | jq -e '.defaultProvider == "codingpass" and .defaultModel == "claude-opus-5-5"' >/dev/null
 done
 
 # An existing Mac's previous default changes once, without dropping Pi-owned state.
 printf '%s\n' '{"defaultProvider":"openrouter","defaultModel":"moonshotai/kimi-k3","theme":"custom","packages":["npm:pi-exa"]}' > "$settings"
-migration="$repo/.chezmoiscripts/run_once_after_14-seed-pi-ollama-model.sh"
+migration="$repo/.chezmoiscripts/run_once_after_14-seed-pi-codingpass-model.sh"
 if [[ ! -f "$migration" ]]; then
     echo 'Expected a one-time Pi default-model migration' >&2
     exit 1
 fi
 HOME="$tmp/home" bash "$migration"
-jq -e '.defaultProvider == "ollama-cloud" and .defaultModel == "glm-5.3:cloud" and .theme == "custom" and .packages == ["npm:pi-exa"]' "$settings" >/dev/null
+jq -e '.defaultProvider == "codingpass" and .defaultModel == "claude-opus-5-5" and .theme == "custom" and .packages == ["npm:pi-exa"]' "$settings" >/dev/null
 
 # Future applies leave a later Ctrl+S choice untouched.
 jq '.defaultProvider = "github-copilot" | .defaultModel = "gpt-5.4"' "$settings" > "$tmp/next-settings.json"
@@ -44,7 +44,7 @@ apply_sandbox() {
         --override-data '{"mlb":true,"piPackages":[]}' apply --force
 }
 apply_sandbox
-jq -e '.defaultProvider == "ollama-cloud" and .defaultModel == "glm-5.3:cloud"' "$settings" >/dev/null
+jq -e '.defaultProvider == "codingpass" and .defaultModel == "claude-opus-5-5"' "$settings" >/dev/null
 jq '.defaultProvider = "github-copilot" | .defaultModel = "gpt-5.4"' "$settings" > "$tmp/next-settings.json"
 mv "$tmp/next-settings.json" "$settings"
 apply_sandbox

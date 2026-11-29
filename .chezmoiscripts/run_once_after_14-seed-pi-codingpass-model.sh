@@ -12,5 +12,5 @@ fi
 temporary=$(mktemp "${settings}.XXXXXX")
 trap 'rm -f "$temporary"' EXIT
 cp -p "$settings" "$temporary"
-jq '.defaultProvider = "ollama-cloud" | .defaultModel = "glm-5.3:cloud"' "$settings" > "$temporary"
+jq '.defaultProvider = "codingpass" | .defaultModel = "claude-opus-5-5"' "$settings" > "$temporary"
 mv "$temporary" "$settings"

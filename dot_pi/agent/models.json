@@ -1,6 +1,32 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
+    "codingpass": {
+      "baseUrl": "https://codingpass.ai/v1",
+      "api": "openai-completions",
+      "apiKey": "!cat ~/.keys/codingpass.ai/api-key",
+      "models": [
+        {
+          "id": "claude-opus-5-5",
+          "name": "Claude Opus 5.5 (CodingPass)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1000000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "claude-sonnet-5-5",
+          "name": "Claude Sonnet 5.5 (CodingPass)",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1000000,
+          "maxTokens": 128000
+        }
+      ]
+    },
+    "openai": {
+      "apiKey": "!cat ~/.keys/openai-chatgpt/api.key"
+    },
     "ollama-cloud": {
       "baseUrl": "https://ollama.com/v1",
       "api": "openai-completions",
