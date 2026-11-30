@@ -9,4 +9,8 @@ function fish_user_key_bindings
     # which fish already binds); this covers fish running outside tmux.
     bind ctrl-alt-u backward-kill-line
     bind -M insert ctrl-alt-u backward-kill-line
+
+    # Paste from the same clipboard used by tmux and Neovim.
+    bind P fish_clipboard_paste
+    bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' fish_clipboard_paste
 end
