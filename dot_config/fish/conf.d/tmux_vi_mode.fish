@@ -24,8 +24,13 @@ function __tmux_vi_mode --on-variable fish_bind_mode --on-event fish_prompt
     command tmux set -p -t $TMUX_PANE @vi_mode $label 2>/dev/null
 end
 
+function __tmux_vi_prompt_ready --on-event fish_prompt
+    set -g __tmux_vi_prompt_seen 1
+end
+
 # Esc at an empty prompt opens scrollback; keep fish's vi motions for typed commands.
 function __tmux_vi_scrollback --on-variable fish_bind_mode
+    set -q __tmux_vi_prompt_seen; or return
     test "$fish_bind_mode" = default; or return
     commandline --current-buffer | string length --quiet; and return
     command tmux copy-mode -t $TMUX_PANE
