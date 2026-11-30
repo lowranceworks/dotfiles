@@ -28,10 +28,11 @@ function __tmux_vi_prompt_ready --on-event fish_prompt
     set -g __tmux_vi_prompt_seen 1
 end
 
-# Esc opens scrollback without discarding the current command line.
+# Esc edits a draft in fish; at an empty prompt, it opens scrollback.
 function __tmux_vi_scrollback --on-variable fish_bind_mode
     set -q __tmux_vi_prompt_seen; or return
     test "$fish_bind_mode" = default; or return
+    commandline --current-buffer | string length --quiet; and return
     command tmux copy-mode -t $TMUX_PANE
 end
 
