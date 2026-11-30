@@ -10,11 +10,20 @@ function fish_user_key_bindings
     bind ctrl-alt-u backward-kill-line
     bind -M insert ctrl-alt-u backward-kill-line
 
-    # Keep j/k on the command line; never search shell history.
+    # Keep command history off j/k; k opens scrollback from the first line.
     bind -M default j down-line
-    bind -M default k up-line
+    bind -M default k __tmux_vi_up
 
     # Paste from the same clipboard used by tmux and Neovim.
     bind P fish_clipboard_paste
     bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' fish_clipboard_paste
+end
+
+function __tmux_vi_up
+    if set -q TMUX TMUX_PANE; and test (commandline --line) -eq 1
+        command tmux copy-mode -t $TMUX_PANE
+        command tmux send-keys -t $TMUX_PANE -X cursor-up
+    else
+        commandline -f up-line
+    end
 end
