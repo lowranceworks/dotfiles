@@ -9,3 +9,6 @@ id = "npm:pi-exa"
 
 [[piPackages]]
 id = "npm:pi-usage-live"
+
+[[piPackages]]
+id = "npm:pi-vimmode"
