@@ -14,3 +14,15 @@ repos:
     # issues:                     # optional; enables GitHub issue watching
     #   assignee: "@me"
     #   labels: [cy]
+
+# After-hours local model for Pi coding briefs (on once command and
+# pi_model are set). Window: outside controller.work_hours unless `hours`.
+local_llm:
+  dir: ~/code/Bonsai-demo
+  command: [./scripts/start_mlx_server.sh]
+  env: { BONSAI_CTX: "65536" }
+  base_url: http://127.0.0.1:8081/v1
+  pi_model: bonsai-mlx/<model id the server reports>
+  cloud_pi_model: codingpass/claude-opus-5-5
+  # hours: { days: mon-fri, start: "17:00", end: "08:00" }
+  # drain_limit: 2h
