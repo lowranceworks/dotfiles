@@ -48,6 +48,22 @@
           "maxTokens": 16384
         }
       ]
+    },
+    "bonsai-mlx": {
+      "baseUrl": "http://127.0.0.1:8081/v1",
+      "api": "openai-completions",
+      "apiKey": "none",
+      "models": [
+        {
+          "id": "{{ .chezmoi.homeDir }}/Projects/joshua-lowrance_mlb/Bonsai-demo/models/Ternary-Bonsai-2.5-27B-mlx-2bit",
+          "name": "Bonsai 2.5 27B (MLX, local)",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": "low", "low": "low", "medium": "medium", "high": "xhigh", "xhigh": "xhigh" },
+          "input": ["text"],
+          "contextWindow": 65536,
+          "maxTokens": 16384
+        }
+      ]
     }
   }
 }
