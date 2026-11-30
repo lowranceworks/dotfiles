@@ -1,0 +1,14 @@
+# chezmoi:modify-template
+{{- /* Hide these usage rows without changing model availability or other card settings. */ -}}
+{{- $current := dict -}}
+{{- if trim .chezmoi.stdin -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $disabled := index $current "disabledProviders" | default list -}}
+{{- range list "kimi-coding" "openrouter" -}}
+{{-   if not (has . $disabled) -}}
+{{-     $disabled = append $disabled . -}}
+{{-   end -}}
+{{- end -}}
+{{- $_ := set $current "disabledProviders" $disabled -}}
+{{- toPrettyJson $current -}}
