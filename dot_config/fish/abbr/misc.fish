@@ -8,7 +8,7 @@ abbr gcsp "gcloud config set project"
 abbr hdel "history delete --exact --case-sensitive \'(history | fzf-tmux -p -m)\'"
 
 abbr vim nvim
-abbr v "nvim ."
+abbr v nvim
 
 # Vim-style commands
 abbr :GoToCommand fzf-history-widget
