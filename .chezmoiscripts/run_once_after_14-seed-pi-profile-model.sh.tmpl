@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Existing Macs have a saved default, so modify_settings.json's seeds cannot
+# replace it. Run once per machine and profile; later Ctrl+S choices remain
+# Pi-owned. Work (.mlb) uses GitHub Copilot; personal uses CodingPass.
+{{ if .mlb -}}
+provider="github-copilot"
+model="claude-opus-5.5"
+{{- else -}}
+provider="codingpass"
+model="claude-opus-5-5"
+{{- end }}
+settings="$HOME/.pi/agent/settings.json"
+if [[ ! -f "$settings" ]]; then
+    echo "Pi settings not found: $settings" >&2
+    exit 1
+fi
+
+temporary=$(mktemp "${settings}.XXXXXX")
+trap 'rm -f "$temporary"' EXIT
+cp -p "$settings" "$temporary"
+jq --arg provider "$provider" --arg model "$model" \
+    '.defaultProvider = $provider | .defaultModel = $model' "$settings" > "$temporary"
+mv "$temporary" "$settings"
