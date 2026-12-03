@@ -59,7 +59,7 @@ brew "kind"                                   # Kubernetes in Docker
 brew "krew"                                   # kubectl plugin manager
 brew "kubebuilder"                            # Kubernetes API builder
 brew "kubectx"                                # Kubernetes context switcher
-brew "kubent"                                 # Kubernetes deprecated API scanner
+# kubent (kube-no-trouble) is no longer maintained; use pluto instead
 brew "kubernetes-cli"                         # kubectl
 brew "kustomize"                              # Kubernetes config customization
 brew "lazydocker"                             # Docker TUI
@@ -75,6 +75,7 @@ brew "node"                                   # Node.js runtime
 brew "oci-cli"                                # Oracle Cloud CLI
 brew "pi-coding-agent"                        # Pi coding agent
 brew "pipx"                                   # Install Python apps isolated
+brew "pluto"                                  # Kubernetes deprecated API scanner (replaces kubent)
 brew "podman"                                 # Daemonless container engine
 brew "tree-sitter-cli"                        # tree-sitter CLI (required by nvim-treesitter main branch to build parsers)
 brew "pre-commit"                             # Git hooks framework
