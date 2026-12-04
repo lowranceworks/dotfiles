@@ -25,7 +25,8 @@ slack:
 # private — see below) and reminds hourly during work hours.
 controller:
   watch: [20-Projects/Submitted, 20-Projects/Todo, 20-Projects/In-Progress, 20-Projects/Blocked]
-  work_hours: { days: mon-fri, start: "08:00", end: "17:00" }
+  # Ends at 16:00: the after-hours local model (local_llm) starts then.
+  work_hours: { days: mon-fri, start: "08:00", end: "16:00" }
   remind_every: 1h
 
 # Jira is the source of truth for status; Cy mirrors each item note into
