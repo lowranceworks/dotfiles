@@ -22,6 +22,9 @@ $character"""
 
 [directory]
 style = "bold green"
+# Show the repo's parent dir (e.g. campaignhelm/proxmox-terraform), not just the repo name.
+truncate_to_repo = false
+truncation_length = 2
 
 [directory.substitutions]
 'Documents' = '󰈙'
