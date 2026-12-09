@@ -38,8 +38,10 @@ module.exports = class CopyFocusedPathPlugin extends Plugin {
           return;
         }
         const fullPath = this.app.vault.adapter.getFullRealPath(target.path);
-        await navigator.clipboard.writeText(fullPath);
-        new Notice("Copied: " + fullPath);
+        // Single-quote for shell pasting; escape embedded quotes as '\''.
+        const quoted = "'" + fullPath.replace(/'/g, "'\\''") + "'";
+        await navigator.clipboard.writeText(quoted);
+        new Notice("Copied: " + quoted);
       },
     });
   }
