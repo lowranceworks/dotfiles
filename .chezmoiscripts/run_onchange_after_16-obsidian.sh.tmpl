@@ -6,6 +6,7 @@
 # plugins.txt: {{ include "apps/obsidian/plugins.txt" | sha256sum }}
 # hotkeys.json: {{ include "apps/obsidian/hotkeys.json" | sha256sum }}
 # .obsidian.vimrc: {{ include "apps/obsidian/.obsidian.vimrc" | sha256sum }}
+# local plugins: {{ range (glob (joinPath .chezmoi.sourceDir "apps/obsidian/plugins/*/*")) }}{{ include . | sha256sum }} {{ end }}
 
 if [ -n "${CI:-}" ]; then
     echo "Skipping due to \$CI"
