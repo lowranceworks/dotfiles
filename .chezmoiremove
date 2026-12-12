@@ -1,2 +1,4 @@
 # raycast was replaced by vicinae (scripts now in ~/.local/share/vicinae/scripts)
 .config/raycast
+# Cy's tmux-ops skill became rex-ops
+.config/cy/skills/tmux-ops.md

@@ -111,12 +111,12 @@ For each target project:
 
 1. Use the project path provided by the user, or the project path already present
    in the conversation. Do not explore that repository.
-2. Derive the parent tmux session name from the repository directory basename.
+2. Derive the parent Rex session name from the repository directory basename.
    For `/Users/me/code/api-server`, use `api-server`.
 3. Run `workmux add` with its working directory set to the target project and
    pass `--parent-session <session>`. Workmux creates that parent session when it
-   does not exist, so do not bootstrap dispatch with `tmux new-window` or
-   `tmux new-session`.
+   does not exist, so do not bootstrap dispatch with `rex new` or
+   `rex window new`.
 
 ```bash
 # Run with the command working directory set to <project-path>
@@ -140,9 +140,11 @@ Write ALL temp files first, THEN run all workmux commands.
 **IMPORTANT:** For same-repository tasks, run `workmux add` from the CURRENT
 directory. Do NOT `cd` to the main repo or any other directory. The new worktree
 branches from whatever branch is checked out in the current directory. The
-working directory and tmux session are independent. Background and agent tool
-invocations can omit `$TMUX_PANE`, so pass `--parent-session` whenever dispatch
-must land in a specific session. For cross-project tasks, set the command working
+working directory and Rex session are independent. Background and agent tool
+invocations can omit `$REX_BLOCK`, so pass `--parent-session` whenever dispatch
+must land in a specific session. When `$REX_BLOCK` is unset, export
+`WORKMUX_BACKEND=rex` and
+`REX_SERVER="unix://$HOME/Library/Application%20Support/rex/server.sock"`. For cross-project tasks, set the command working
 directory to the target project and pass its session with `--parent-session` as
 described above.
 

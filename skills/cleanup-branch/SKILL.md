@@ -1,11 +1,11 @@
 ---
 name: cleanup-branch
-description: Clean up a branch and everything around it — its worktree, its tmux session, its remote ref, and its local branch. Use when the user wants to clean up after a PR is merged, or mentions "delete worktree" or "delete branch".
+description: Clean up a branch and everything around it — its worktree, its Rex session, its remote ref, and its local branch. Use when the user wants to clean up after a PR is merged, or mentions "delete worktree" or "delete branch".
 ---
 
 # Cleanup Branch
 
-Remove a branch once its PR is merged: its worktree, its tmux session, the local branch, and the remote ref.
+Remove a branch once its PR is merged: its worktree, its Rex session, the local branch, and the remote ref.
 
 ## Workflow
 
@@ -108,20 +108,24 @@ Abort if the user declines.
 
 ### 7. Quit its agent gracefully
 
-Quit the agent in the worktree's tmux session before the session and directory go away (the `workmux` skill has the CLI mechanics). Resolve the handle from `workmux list`, find the agent pane, and send the quit keys:
+Quit the agent in the worktree's Rex session before the session and directory go away (the `workmux` skill has the CLI mechanics). Resolve the handle from `workmux list`, find the agent block, and send the quit keys:
 
 ```sh
-session=$(tmux list-sessions -F '#{session_name}' | grep -- "<handle>")
-pane=$(tmux list-panes -t "$session" -F '#{pane_id} #{pane_current_command}' | awk '$2=="pi" {print $1}')
-tmux send-keys -t "$pane" C-c   # clear any staged input first
-tmux send-keys -t "$pane" C-d   # pi exits on Ctrl-D when the input is empty
+session=$(rex ls --json | jq -r --arg h "<handle>" \
+  '.sessions[] | select(.label | endswith(" " + $h) or . == $h) | .session_id')
+block=$(for b in $(rex block ls -s "$session" -q --short=false); do
+  rex block call -s "$session" -b "$b" process |
+    jq -e '.foreground.argv0 == "pi"' >/dev/null && echo "$b" && break
+done)
+rex send-key -s "$session" -b "$block" ctrl+c   # clear any staged input first
+rex send-key -s "$session" -b "$block" ctrl+d   # pi exits on Ctrl-D when the input is empty
 ```
 
 Quitting first avoids killing a live process with the session teardown: pi exits on Ctrl-D (its `app.exit`, when the input is empty), which hands the pane back to its shell. If the input held text, Ctrl-D edits instead — hence the Ctrl-C first. If the agent is mid-turn it won't exit promptly; surface that to the user rather than tearing down around it, which kills the process.
 
 ### 8. Remove the worktree and/or branch
 
-**If a worktree exists** — use workmux, which closes the tmux session, removes the worktree, and deletes the local branch in one step:
+**If a worktree exists** — use workmux, which closes the Rex session, removes the worktree, and deletes the local branch in one step:
 
 ```sh
 workmux rm <handle>
@@ -165,4 +169,4 @@ Note the branch deleted, and the worktree and session removed (if applicable).
 
 ## Completion criterion
 
-The branch is gone locally and from `origin`, its worktree no longer appears in `git worktree list`, and no tmux session is rooted at its path.
+The branch is gone locally and from `origin`, its worktree no longer appears in `git worktree list`, and no Rex session is rooted at its path.

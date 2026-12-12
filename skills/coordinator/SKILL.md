@@ -23,7 +23,11 @@ monitor them, send instructions, and trigger merges.
 - **Statuses**: `working` (processing), `waiting` (needs user input), `done`
   (finished). Set automatically by agent hooks. Agents typically go `working` ->
   `done`; `waiting` only occurs if the agent prompts for input
-- Agents run in background tmux windows; you interact via CLI only
+- Agents run in background Rex sessions; you interact via CLI only. workmux
+  detects Rex from `$REX_BLOCK`; in a shell without it, export
+  `WORKMUX_BACKEND=rex` and
+  `REX_SERVER="unix://$HOME/Library/Application%20Support/rex/server.sock"`
+  before running workmux
 - **Continuous monitoring invariant**: every spawned agent remains your
   responsibility until you have reviewed and merged it, or explicitly removed
   it. A user message or an interrupted `workmux wait` does not clear that
@@ -68,10 +72,10 @@ workmux add auth-module -b -P "$tmpfile_a"
 workmux add api-tests -b -P "$tmpfile_b"
 ```
 
-If `workmux add` reports that it cannot determine the tmux session for window
+If `workmux add` reports that it cannot determine the session for window
 placement, retry with `--parent-session <session>`. Use the intended session from
 the task or known coordinator context. If it is unknown, ask instead of using a
-targetless tmux query or inferring it from the repository name.
+targetless `rex` query or inferring it from the repository name.
 
 Flags:
 
@@ -82,7 +86,7 @@ Flags:
 - `-c, --continue`: resume the agent's most recent session at the destination
   worktree path; can be combined with `-p` or `-P`, but not `--fork`
 - `--base <branch>`: base branch to branch from (default: current)
-- `--parent-session <session>`: tmux session that receives the agent window
+- `--parent-session <session>`: Rex session that receives the agent window
 
 ### Monitor Status
 

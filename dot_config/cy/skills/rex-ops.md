@@ -1,35 +1,45 @@
 ---
-name: tmux-ops
-description: Inspect and drive the user's tmux sessions and orchestrate workmux coding agents via the bash tool
+name: rex-ops
+description: Inspect and drive the user's Rex sessions and orchestrate workmux coding agents via the bash tool
 ---
 
-# tmux & workmux operations
+# Rex & workmux operations
 
-Cy shares the user's tmux server (same user, same socket). Use the `bash`
-tool with these patterns.
+Cy shares the user's Rex server (same user, same socket; the `rex` CLI finds
+it). Rex sessions, windows (tabs), and blocks (panes) are tmux's sessions,
+windows, and panes. Use the `bash` tool with these patterns.
 
 ## Read-first inspection (default)
 
-- Sessions: `tmux ls`
-- Windows across all sessions: `tmux list-windows -a -F '#{session_name}:#{window_index} #{window_name}'`
-- Panes in a window: `tmux list-panes -t SESSION:WINDOW -F '#{pane_index} #{pane_current_command} #{pane_current_path}'`
-- Read what's on screen: `tmux capture-pane -t SESSION:WINDOW.PANE -p`
-- Scrollback too: `tmux capture-pane -t SESSION:WINDOW.PANE -p -S -200`
+- Sessions: `rex ls`
+- Windows in a session: `rex window ls -s SESSION`
+- Blocks (panes) in a session: `rex block ls -s SESSION`
+- Program and directory in a block:
+  `rex block call -s SESSION -b BLOCK process | jq -c '.foreground | {argv0, cwd}'`
+  (pi shows `argv0` `pi`; its process name is `node`)
+- Read what's on screen, with scrollback: `rex capture -s SESSION -b BLOCK --trim | tail -200`
 
-When summarizing what a session is doing, capture the pane and report the
+When summarizing what a session is doing, capture the block and report the
 last meaningful lines — never dump full capture output back to the user.
 
 ## workmux: orchestrating coding agents
 
-workmux creates a git worktree + tmux session per task, each hosting a
+workmux creates a git worktree + Rex session per task, each hosting a
 coding agent. Cy acts as the manager: the user texts a task, Cy spins up an
 agent, monitors it, reports back, and cleans up.
+
+Cy's shell isn't a Rex terminal, so workmux can't detect Rex. Export this
+before every workmux command:
+
+```sh
+export WORKMUX_BACKEND=rex REX_SERVER="unix://$HOME/Library/Application%20Support/rex/server.sock"
+```
 
 ### Lifecycle
 
 1. **Create** — from the TARGET repo directory (ask the user which repo if
    unclear): `cd /path/to/repo && workmux add <task-name>`
-   This makes a worktree at `<repo>__worktrees/<task-name>` plus a tmux
+   This makes a worktree at `<repo>__worktrees/<task-name>` plus a Rex
    session with editor/server/agent windows.
    For a Jira item the name is always the key first, then the feature
    change — `INF-XXXX-<feature-slug>` (e.g. `INF-5014-import-tfe-workspaces`);
@@ -57,9 +67,9 @@ agent, monitors it, reports back, and cleans up.
   the lifecycle so the user conversation stays responsive, and text the user
   when the agent finishes or gets stuck.
 
-## Sending input to plain tmux panes (only when asked)
+## Sending input to plain Rex blocks (only when asked)
 
-- `tmux send-keys -t SESSION:WINDOW.PANE "command" Enter`
+- `rex send -s SESSION -b BLOCK "command"` then `rex send-key -s SESSION -b BLOCK enter`
 
 Never send keys, kill sessions, or interrupt running processes unless the
 user explicitly asked. Prefer reporting what you see and proposing the

@@ -1,19 +1,32 @@
 ---
 name: workmux
-description: Manage git worktrees and tmux windows as isolated development
+description: Manage git worktrees and Rex sessions as isolated development
   environments, and observe or drive terminal panes from the command line —
   read what a pane is displaying (including full-screen TUIs that produce no
   pipeable output), send input to agents and shells, and run commands in
   another pane. Use when the user mentions workmux, worktrees, or parallel
-  agent workflows, or asks to run something in a tmux pane, inspect what a
+  agent workflows, or asks to run something in a Rex pane, inspect what a
   terminal is showing, drive an interactive program, or open agents in projects.
 ---
 
 # workmux
 
-workmux manages git worktrees paired with tmux windows for parallel
+workmux manages git worktrees paired with multiplexer sessions for parallel
 development. Each worktree is an isolated workspace with its own branch,
 terminal state, and AI agent.
+
+The multiplexer is [Rex](https://www.superlogical.com/rex): Rex sessions,
+windows (shown as tabs), and blocks (panes) map to tmux's sessions, windows,
+and panes. workmux picks Rex from `$REX_BLOCK`, set in every Rex terminal.
+Outside one (a background or tool shell without it), point it at Rex first:
+
+```sh
+export WORKMUX_BACKEND=rex REX_SERVER="unix://$HOME/Library/Application%20Support/rex/server.sock"
+```
+
+Switching the Rex app to another session needs Rex's
+**Remote Control** (Settings > General); without it workmux prints the
+session name instead of switching.
 
 **If the user asks you to create worktrees or dispatch tasks (e.g.,
 "/workmux add ..."), you are a dispatcher.** Write prompt files and run
@@ -23,38 +36,38 @@ context you already have. The worktree agent does all the work.
 ## Opening agents in projects
 
 When the user asks to open or start a new agent in `<project>`, treat the
-project name as a tmux session name. Resolve the project's directory, reuse
-that tmux session if it exists, and create it if it does not. Start the agent
+project name as a Rex session label. Resolve the project's directory, reuse
+that Rex session if it exists, and create it if it does not. Start the agent
 in a new window in that session, with the project directory as its working
 directory. Use the agent requested by the user or the configured default.
-This means a terminal agent in tmux, not a new chat in the assistant app.
+This means a terminal agent in Rex, not a new chat in the assistant app.
 
 For an existing session:
 
 ```bash
-tmux new-window -d -P -F '#{window_id}' -t <project> -n <name> \
-  -c <project-path> <agent>
+rex window new -s <project> --cwd <project-path> --focus=false --json \
+  <name> -- <agent>
 ```
 
 If the session does not exist, create it with the agent in its first window:
 
 ```bash
-tmux new-session -d -P -F '#{window_id}' -s <project> -n <name> \
-  -c <project-path> <agent>
+rex new <project> --cwd <project-path> --window <name> --json -- <agent>
 ```
 
-Use tmux session metadata to resolve existing project paths, for example
-`tmux list-sessions -F '#{session_name}\t#{session_path}'`. Avoid directory
-listings when that metadata already supplies the path. Create windows with
-`tmux new-window -d -P -F '#{window_id}' ...` to return the new window ID;
-use that ID for subsequent operations instead of listing windows again.
-When switching is requested, batch the client lookup and switch into one
-tool call. Switch only when requested. Avoid redundant verification calls
-when the command's successful result already confirms the operation.
+Rex sessions carry no directory, so resolve project paths from sesh, which
+knows running sessions, configured sessions, and zoxide directories:
+`sesh list -j | jq -r '.[] | [.Name, .Path] | @tsv'`. List Rex sessions
+with `rex ls --json`. Avoid directory listings when that metadata already
+supplies the path. Both create commands print the new window or session with
+`--json`; use its ID for subsequent operations instead of listing again.
+To switch the Rex app to the session, run `sesh connect <project>` (needs
+Remote Control). Switch only when requested. Avoid redundant verification
+calls when the command's successful result already confirms the operation.
 
 When a separate worktree would clearly benefit the task, use `workmux add`
 from the target repository instead. Pass `--parent-session <project>` to
-place the agent in the intended tmux session. Use the configured default
+place the agent in the intended session. Use the configured default
 agent, or pass `-a <agent>` when the user requests a specific agent. Workmux
 creates the parent session if needed. Otherwise, use the existing project
 checkout.
@@ -74,8 +87,8 @@ task, progress, blockers, and completion evidence; stop when clear.
   (slugified). Used to identify worktrees in all commands
 - **Worktree directory**: defaults to `<project>__worktrees/<handle>` as a
   sibling of the project root
-- **Window prefix**: tmux windows are named `wm-<handle>` by default
-  (configurable via `window_prefix`)
+- **Window prefix**: workmux sessions and windows are named `wm-<handle>`
+  by default (configurable via `window_prefix`)
 - **Agent status**: agents report status via hooks: working, waiting (needs
   input), done (finished)
 
@@ -87,8 +100,8 @@ task, progress, blockers, and completion evidence; stop when clear.
 workmux add <branch-name>
 ```
 
-Creates a git worktree, runs file operations and hooks, creates a tmux
-window with configured pane layout, and switches to it.
+Creates a git worktree, runs file operations and hooks, creates a Rex
+session (or window) with the configured pane layout, and switches to it.
 
 Key flags:
 - `--pr <number|url>`: checkout a GitHub pull request by number or full URL into
@@ -105,11 +118,11 @@ Key flags:
 - `-w, --with-changes`: move uncommitted changes to the new worktree
 - `--base <branch>`: branch from a specific base
 - `--name <name>`: override the worktree handle
-- `--target-name <name>`: override the workmux-managed tmux window or session name
-- `--parent-session <session>`: put a window-mode target in this tmux session,
+- `--target-name <name>`: override the workmux-managed window or session name
+- `--parent-session <session>`: put a window-mode target in this session,
   creating the parent session when it does not exist
 - `-o, --open-if-exists`: open existing worktree if it exists (idempotent)
-- `-W, --wait`: block until the tmux window is closed
+- `-W, --wait`: block until the window is closed
 - `-n, --count <N>`: create N worktree instances
 - `--foreach <matrix>`: create worktrees from variable matrix
 - `--no-hooks, --no-file-ops, --no-pane-cmds`: skip setup steps
@@ -138,7 +151,7 @@ workmux list --pr     # with GitHub PR status
 workmux list <name>   # filter by handle or branch
 ```
 
-Shows branch, agent status, tmux window status, and unmerged commits.
+Shows branch, agent status, window status, and unmerged commits.
 
 ### Merge a branch
 
@@ -152,7 +165,7 @@ workmux merge --keep          # merge but keep worktree/window/branch
 workmux merge --notification  # show system notification on success
 ```
 
-Merges the branch, deletes the tmux window, removes the worktree, and
+Merges the branch, closes its session or window, removes the worktree, and
 deletes the local branch. Use the `/merge` skill for the full workflow
 (commit, rebase, then merge).
 
@@ -170,10 +183,10 @@ workmux rm --keep-branch      # keep the branch, remove worktree + window
 ### Open / close windows
 
 ```bash
-workmux open <name>           # open or switch to tmux window
+workmux open <name>           # open or switch to its session/window
 workmux open --new            # force a new window (creates suffix -2, -3)
 workmux open <name> -p "..."  # open with a prompt for agent panes
-workmux close <name>          # close tmux window, keep worktree
+workmux close <name>          # close its session/window, keep worktree
 ```
 
 ### Interact with other agents
@@ -202,7 +215,7 @@ workmux send agent-a "fix the tests"    # short message
 workmux send agent-a "/merge"           # send a skill command
 workmux send agent-a -f followup.md     # from file
 workmux send myproject:docs "update the API section"  # cross-project
-workmux send %42 "fix the tests"        # by pane ID (worktrees with several agents)
+workmux send <pane-id> "fix the tests"  # by pane ID (worktrees with several agents)
 workmux send --wait agent-a "fix it"    # confirm delivery, wait for done/waiting
 workmux send --wait --until working agent-a "fix it"  # delivery confirmation only
 workmux send --wait --timeout 600 agent-a -f task.md  # give up after 10 min
@@ -236,24 +249,42 @@ Two layers — pick by target:
 
 - **A workmux-managed agent**: `workmux capture`, `workmux send`, `workmux
   run` (above). They resolve the agent by handle and know the right pane.
-- **Any other tmux pane**: raw `tmux`.
-  - `tmux capture-pane -p -t <target>` — what the pane is displaying; add
-    `-S -` for full scrollback. This is the observation channel for
-    full-screen TUIs that produce no pipeable output.
-  - `tmux send-keys -t <target> -l "text"` types literal text; without `-l`
-    the arguments are key names — `Enter`, `Escape`, `Up`, `C-c`.
-  - Target syntax is `session:window.pane`; enumerate with
-    `tmux list-panes -a -F '#{session_name}:#{window_index}.#{pane_index} #{pane_current_command}'`.
-    `$TMUX_PANE` self-targets when the caller is itself inside tmux.
+- **Any other Rex pane** (a *block*): the `rex` CLI.
+  - `rex capture -s <session> -b <block> --trim` — what the block is
+    displaying, with its scrollback; pipe through `tail` for recent output.
+    This is the observation channel for full-screen TUIs that produce no
+    pipeable output.
+  - `rex send -s <session> -b <block> "text"` types literal text with no
+    newline; `rex send-key -s <session> -b <block> enter` presses keys, named
+    like `enter`, `escape`, `up`, `ctrl+c`.
+  - Target a block by session and block ID. Enumerate with `rex ls --json`,
+    then `rex block ls -s <session> --json` (blocks with their window IDs).
+    The program in a block is
+    `rex block call -s <session> -b <block> process | jq -r .foreground.argv0`
+    (`pi` for pi, which runs as `node`). `$REX_BLOCK` self-targets when the
+    caller is itself inside Rex.
+
+  The agent block of a workmux handle, used by other skills:
+
+  ```sh
+  session=$(rex ls --json | jq -r --arg h "<handle>" \
+    '.sessions[] | select(.label | endswith(" " + $h) or . == $h) | .session_id')
+  block=$(for b in $(rex block ls -s "$session" -q --short=false); do
+    rex block call -s "$session" -b "$b" process |
+      jq -e '.foreground.argv0 == "pi"' >/dev/null && echo "$b" && break
+  done)
+  ```
 
 Rules:
 
-- **Target explicitly.** Handles and full `session:window.pane` targets
-  survive layout churn that shifts bare indices; re-list rather than assume.
-- **Typed text and key events aren't interchangeable.** `send-keys -l` and
-  `workmux send` type text; a control byte (`C-c`) or named key (`Escape`,
-  `Up`) needs a real key event. Typed text is only submitted with a trailing
-  newline — with tmux, append `Enter` as a separate argument.
+- **Target explicitly.** Handles and block IDs survive layout churn that
+  shifts positions; re-list rather than assume. Without `-b`, `rex` falls
+  back to `$REX_BLOCK` or the focused block, which may not be the one you
+  mean.
+- **Typed text and key events aren't interchangeable.** `rex send` and
+  `workmux send` type text; a control key (`ctrl+c`) or named key (`escape`,
+  `up`) needs `rex send-key`. Typed text is only submitted with a newline —
+  follow `rex send` with `rex send-key ... enter`.
 - **Wrap redirects in `/bin/sh -c '…'`.** Typed text lands in whatever shell
   runs in that pane, and shells disagree — a bare `>` in the wrong one
   silently writes nothing.
@@ -262,17 +293,19 @@ Rules:
 
   ```sh
   rm -f /tmp/done
-  tmux send-keys -t "$pane" "/bin/sh -c 'make test; echo ok > /tmp/done'" Enter
+  rex send -s "$session" -b "$block" "/bin/sh -c 'make test; echo ok > /tmp/done'"
+  rex send-key -s "$session" -b "$block" enter
   until [ -f /tmp/done ]; do sleep 0.5; done
-  tmux capture-pane -p -t "$pane" | tail -20
+  rex capture -s "$session" -b "$block" --trim | tail -20
   ```
 
   If you poll the screen instead, remember the line you typed is echoed
   there — assemble the marker at runtime (`printf done-%s "$nonce"`) so the
   joined string only ever appears in real output.
-- **Killing is destructive — ask first.** `tmux kill-pane`,
-  `tmux kill-session`, and `workmux remove` terminate whatever is running in
-  them. Never force-close a busy pane without the user's go-ahead.
+- **Killing is destructive — ask first.** `rex block close`,
+  `rex window close`, `rex session kill`, and `workmux remove` terminate
+  whatever is running in them. Never force-close a busy pane without the
+  user's go-ahead.
 
 ### Other commands
 
@@ -312,7 +345,7 @@ post_create:
   - npm install                  # project-specific setup
 
 base_branch: develop             # default base for new worktrees
-window_prefix: wm-               # tmux window name prefix
+window_prefix: wm-               # session/window name prefix
 ```
 
 Use `'<global>'` in project config arrays to include global values.
@@ -327,7 +360,7 @@ so sessions read `parent/repo 󰘬 branch`:
 window_prefix: "<parent-dir>/<repo> 󰘬 "
 ```
 
-Never rename a workmux-managed tmux session by hand to work around this —
+Never rename a workmux-managed session by hand to work around this —
 workmux recomputes the session name from `window_prefix` for `open`,
 `close`, and `remove`, so a mismatched name breaks those commands.
 
@@ -345,7 +378,7 @@ automatically. The `<agent>` placeholder resolves to the configured agent.
 ### Finishing work: direct merge
 
 Use `/merge` to commit, rebase onto the base branch, and merge in one
-step. This cleans up the worktree, tmux window, and branch.
+step. This cleans up the worktree, its session or window, and branch.
 
 ### Finishing work: PR-based
 
@@ -368,19 +401,19 @@ For full lifecycle orchestration (spawn, monitor, merge), use
 
 `workmux add` creates a worktree in the current working repository. Set the
 command's working directory to the target project and pass `--parent-session`
-to place the managed window directly in a specific tmux session. The working
-directory and tmux session are independent. Background and agent tool
-invocations can omit `$TMUX_PANE`, so coordinated dispatch should always pass
-`--parent-session` when placement matters. Workmux creates the parent session
-when it does not exist, so do not bootstrap it with `tmux new-window` or
-`tmux new-session`.
+to place the managed window directly in a specific session. The working
+directory and session are independent. Background and agent tool
+invocations can omit `$REX_BLOCK`, so coordinated dispatch should always pass
+`--parent-session` when placement matters (and the Rex exports above when
+`$REX_BLOCK` is unset). Workmux creates the parent session when it does not
+exist, so do not bootstrap it with `rex new` or `rex window new`.
 
 ```bash
 # Run with the command working directory set to <project-path>
 workmux add <branch> -b -P <prompt-file> --parent-session <session>
 ```
 
-Use `--target-name <name>` only when the managed tmux target needs a name that
+Use `--target-name <name>` only when the managed target needs a name that
 differs from the worktree-derived default. Run `workmux` commands from the
 target repository so it creates the worktree from the correct Git repository
 and base branch.

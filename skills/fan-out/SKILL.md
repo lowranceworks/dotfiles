@@ -5,7 +5,7 @@ description: Fan a batch of tickets out into parallel agent sessions — one git
 
 # Fan Out
 
-Stand each parallel ticket up as its own agent session: an isolated worktree, a workmux-managed tmux session rooted there with the agent launched, and that ticket's `/implement` staged in its input. This session stays put and never enters a worktree.
+Stand each parallel ticket up as its own agent session: an isolated worktree, a workmux-managed Rex session rooted there with the agent launched, and that ticket's `/implement` staged in its input. This session stays put and never enters a worktree.
 
 A fan-out is only as good as its set. Two tickets that must share a file, a path, or a name are not parallel, however independent they look; fan them out anyway and the collision surfaces later as a merge rather than now as a decision. So the job is three moves: prove the set is parallel, cut a worktree per ticket, stage the command in each agent pane.
 
@@ -37,7 +37,7 @@ One worktree per ticket off the trunk, named `issue-<number>-<slug>` so its path
 workmux add issue-<n>-<slug> --base <trunk> -b
 ```
 
-One command does the whole stand-up: branch and worktree, a tmux session rooted at the worktree, and the configured agent (pi) launched in its first pane. `-b` is the point: you are spawning siblings, not switching into one — this session stays in the trunk worktree. The branch name slugifies into the workmux handle used to target everything later. Let the configured hooks run (file copies, `post_create`) rather than passing `--no-hooks` on your own judgement; the setup they do is part of what makes each worktree usable.
+One command does the whole stand-up: branch and worktree, a Rex session rooted at the worktree, and the configured agent (pi) launched in its first pane. `-b` is the point: you are spawning siblings, not switching into one — this session stays in the trunk worktree. The branch name slugifies into the workmux handle used to target everything later. Let the configured hooks run (file copies, `post_create`) rather than passing `--no-hooks` on your own judgement; the setup they do is part of what makes each worktree usable.
 
 **Done when** `git worktree list` shows exactly one clean worktree per ticket, each on its own branch off the trunk, and `workmux list` shows a session per ticket.
 
@@ -46,16 +46,20 @@ One command does the whole stand-up: branch and worktree, a tmux session rooted 
 Per worktree: wait for the agent to come up in its worktree, then stage that ticket's `/implement` unsubmitted.
 
 ```sh
-session=$(tmux list-sessions -F '#{session_name}' | grep -- "issue-<n>-<slug>")
-pane=$(tmux list-panes -t "$session" -F '#{pane_id} #{pane_current_command}' | awk '$2=="pi" {print $1}')
-tmux send-keys -t "$pane" -l "/implement #<n>"
+session=$(rex ls --json | jq -r --arg h "issue-<n>-<slug>" \
+  '.sessions[] | select(.label | endswith(" " + $h) or . == $h) | .session_id')
+block=$(for b in $(rex block ls -s "$session" -q --short=false); do
+  rex block call -s "$session" -b "$b" process |
+    jq -e '.foreground.argv0 == "pi"' >/dev/null && echo "$b" && break
+done)
+rex send -s "$session" -b "$block" "/implement #<n>"
 ```
 
 Three rules make the targeting reliable (the `workmux` skill has the CLIs' own mechanics):
 
-- **Target by pane id, not by index.** `%N` ids are stable; `window.pane` indices shift the moment a layout changes, so a command aimed by index can land in a pane you were not aiming at.
-- **`-l` types literal text and nothing else.** No trailing `Enter` argument is exactly what keeps the command staged rather than submitted. `workmux send` and `workmux add -p` are the wrong tools here — they _submit_ the prompt, and their automatic prompt injection only applies to workmux's built-in agents, which pi is not.
-- **Wait for the agent's own footer before staging.** Poll `tmux capture-pane -p -t "$pane"` for the line naming the worktree — that footer is the readiness signal. `workmux status` is advisory at best: its agent-status hooks only understand the built-in agents, so a pi pane may never report. And remember the line you staged is echoed on screen — if you poll for output rather than the footer, assemble any marker at runtime so it only ever appears in real output.
+- **Target by block id, not by position.** Block ids are stable; a pane's position shifts the moment a layout changes, so a command aimed by position can land in a pane you were not aiming at. Pi runs as `node`, so match its `argv0`, not the process name.
+- **`rex send` types literal text and nothing else.** No following `rex send-key ... enter` is exactly what keeps the command staged rather than submitted. `workmux send` and `workmux add -p` are the wrong tools here — they _submit_ the prompt, and their automatic prompt injection only applies to workmux's built-in agents, which pi is not.
+- **Wait for the agent's own footer before staging.** Poll `rex capture -s "$session" -b "$block"` for the line naming the worktree — that footer is the readiness signal. `workmux status` is advisory at best: its agent-status hooks only understand the built-in agents, so a pi pane may never report. And remember the line you staged is echoed on screen — if you poll for output rather than the footer, assemble any marker at runtime so it only ever appears in real output.
 
 **Done when** each ticket has exactly one session, with the agent idle at its worktree and `/implement #<n>` staged but unsubmitted. Leave the commands staged: the human pressing Enter in each session is what starts the work, which keeps the fan-out itself from writing any code.
 
