@@ -4,13 +4,14 @@ macOS dotfiles managed with [chezmoi](https://www.chezmoi.io/): XDG-compliant la
 
 ## Stack
 
-- **Terminal**: [Ghostty](https://ghostty.org)
+- **Terminal**: [Rex](https://www.superlogical.com/rex) (terminal + multiplexer; `dot_config/rex/`, settings in `dot_config/rex/scripts/apply-settings.lua`)
 - **Font**: [Monaspace](https://monaspace.githubnext.com/)
 - **Color scheme**: [Catppuccin Mocha](https://github.com/catppuccin/catppuccin)
 - **Shell**: [Fish](https://fishshell.com)
 - **Prompt**: [Starship](https://starship.rs)
-- **Multiplexer**: [tmux](https://github.com/tmux/tmux/wiki)
-  - Session manager: [sesh](https://github.com/joshmedeski/sesh) / [sessionx](https://github.com/omerxx/tmux-sessionx)
+- **Multiplexer**: Rex, with the `ctrl+a` prefix from the [tmux](https://github.com/tmux/tmux/wiki) config (still kept)
+  - Session manager: [sesh](https://github.com/joshmedeski/sesh) (Rex: `ctrl+a /`)
+  - Worktree agents: [workmux](https://workmux.dev) (Rex backend; needs Rex's Remote Control to switch sessions)
 - **Editor**: [Neovim](https://neovim.io)
   - Configuration: [LazyVim](https://www.lazyvim.org/)
 - **Git TUI**: [lazygit](https://github.com/jesseduffield/lazygit)
@@ -62,7 +63,7 @@ or edit the live file and adopt it back with `chezmoi edit` / `chezmoi re-add`.
 
 ## Structure
 
-- `dot_config/` — everything under `~/.config/` (fish, nvim, tmux, ghostty, git, ...)
+- `dot_config/` — everything under `~/.config/` (fish, nvim, rex, tmux, git, ...)
 - `dot_zshenv`, `dot_bashrc`, `dot_bash_profile` — home-root bootstraps (zsh `ZDOTDIR`, bash sourcing)
 - `private_dot_ssh/` — `~/.ssh/` config and public keys (private permissions; no private keys)
 - `skills/` — custom skill source collection; committed content installed by the `skills` CLI into `~/.agents/skills/`

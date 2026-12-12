@@ -13,5 +13,7 @@
 # @vicinae.author joshmedeski
 # @vicinae.authorURL https://github.com/joshmedeski
 
-~/go/bin/sesh connect --switch "dotfiles"
-open -a "Ghostty"
+# sesh drives Rex when REX_BLOCK is set (as sesh's own Rex recipe does from
+# outside a terminal); switching needs Rex's Remote Control.
+open -a "Rex"
+REX_BLOCK=rex /opt/homebrew/bin/sesh connect "dotfiles"

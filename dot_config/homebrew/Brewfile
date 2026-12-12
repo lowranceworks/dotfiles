@@ -7,6 +7,7 @@ tap "hashicorp/tap"                           # HashiCorp tools (Terraform, Vaul
 tap "homebrew/services"                       # Manage services with Homebrew
 tap "minamijoyo/hcledit"                      # HCL configuration editor
 tap "nikitabobko/tap"                         # AeroSpace window manager
+tap "raine/workmux"                           # workmux worktree/agent manager
 
 # --- Formulae (brews) ---
 # brew "docker"                               # Using podman instead
@@ -84,7 +85,7 @@ brew "pytest"                                 # Python testing framework
 brew "qemu"                                   # Machine emulator
 brew "ripgrep"                                # Fast grep alternative
 brew "ruff"                                   # Fast Python linter
-brew "sesh"                                   # tmux session manager
+brew "sesh"                                   # Session manager for Rex and tmux (Rex needs 2.36+)
 brew "sketchybar", start_service: true         # macOS status bar (config: ~/.config/sketchybar/sketchybarrc)
 brew "sops"                                   # Secrets encryption
 brew "starship"                               # Cross-shell prompt
@@ -103,6 +104,7 @@ brew "tldr"                                   # Simplified man pages
 brew "tmux"                                   # Terminal multiplexer
 brew "tree"                                   # Directory tree viewer
 brew "watch"                                  # Execute program periodically
+brew "raine/workmux/workmux"                  # git worktrees + agent sessions (Rex needs 0.1.283+)
 brew "yamllint"                               # YAML linting
 brew "yazi"                                   # Terminal file manager
 brew "yq"                                     # YAML processor
@@ -141,4 +143,4 @@ cask "spacelauncher"                          # Keyboard-driven app launcher
 cask "stats"                                  # System monitor in menu bar
 cask "thebrowsercompany-dia"                  # Web browser (pinned in the Dock by nix-darwin)
 cask "utm"                                    # Virtual machine manager
-cask "ghostty"                               # GPU-accelerated terminal emulator
+cask "rex-app"                               # Rex terminal + multiplexer; links the rex CLI

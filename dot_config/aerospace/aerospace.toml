@@ -95,7 +95,7 @@ outer.right = 8
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#exec-and-forget
 # You can uncomment the following lines to open up terminal with alt + enter shortcut (like in i3)
-# alt-enter = 'exec-and-forget open -na Ghostty'
+# alt-enter = 'exec-and-forget open -na Rex'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#layout
 # Toggle the focused container's orientation between horizontal and vertical
@@ -221,7 +221,7 @@ if.app-id = 'com.apple.iCal' # calendar
 run = "move-node-to-workspace C"
 
 [[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
+if.app-id = 'com.superlogical.rex'
 run = "move-node-to-workspace A"
 
 [[on-window-detected]]

@@ -9,8 +9,8 @@ keybinding:
 customCommands:
   - key: "o"
     context: "files"
-    description: "Open file in nvim (tmux vertical split)"
-    command: 'tmux split-window -h "nvim {{.SelectedPath | quote}}"'
+    description: "Open file in nvim (vertical split)"
+    command: 'if [ -n "$TMUX" ]; then tmux split-window -h "nvim {{.SelectedPath | quote}}"; else rex split -- nvim {{.SelectedPath | quote}}; fi'
     output: none
 gui:
   # Use the mocha catppuccin theme
