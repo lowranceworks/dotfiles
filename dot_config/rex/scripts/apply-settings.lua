@@ -3,10 +3,13 @@
 --   rex -C <client> do ~/.config/rex/scripts/apply-settings.lua
 
 -- Ghostty: theme = Catppuccin Mocha. Rex has no Catppuccin built in; this is
--- Ghostty's bundled theme file, imported and selected.
-rex.client.queue("client.theme.import", {
-  path = os.getenv("HOME") .. "/.config/rex/themes/Catppuccin Mocha",
-})
+-- Ghostty's bundled theme file. Select it if already imported, so reruns
+-- don't add duplicates; otherwise import it, which also selects it.
+if not pcall(rex.client.queue, "client.theme.change", { name = "Catppuccin Mocha" }) then
+  rex.client.queue("client.theme.import", {
+    path = os.getenv("HOME") .. "/.config/rex/themes/Catppuccin Mocha",
+  })
+end
 
 local settings = {
   -- font-family = CommitMono, font-size = 16

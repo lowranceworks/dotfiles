@@ -14,7 +14,7 @@ exec fzf \
     --no-sort --ansi --border-label ' sesh ' --prompt '⚡  ' \
     --header '  ^a all ^t running ^g configs ^x zoxide ^d kill ^f find' \
     --bind "start:reload($list)" \
-    --bind 'enter:become(sesh connect {1})' \
+    --bind 'enter:become(sesh connect {1} || { printf "\nPress enter to close"; read -r _; })' \
     --bind 'tab:down,btab:up' \
     --bind "ctrl-a:change-prompt(⚡  )+reload($list)" \
     --bind "ctrl-t:change-prompt(🪟  )+reload($list -t)" \
