@@ -5,11 +5,16 @@ set -euo pipefail
 
 list="$HOME/.config/tmux/scripts/sesh-list.sh"
 
-target=$(
-  "$list" | fzf \
-    --delimiter '\t' --with-nth 2 --accept-nth 1 \
+# exec, with fzf loading the list and running sesh itself, so the popup's
+# foreground program is fzf: Rex's ctrl+u/d and ctrl+h/j/k/l bindings pass
+# fzf's keys through, but would treat a bash parent as a shell prompt.
+exec fzf \
+    --with-shell 'bash -c' \
+    --delimiter '\t' --with-nth 2 \
     --no-sort --ansi --border-label ' sesh ' --prompt '⚡  ' \
     --header '  ^a all ^t running ^g configs ^x zoxide ^d kill ^f find' \
+    --bind "start:reload($list)" \
+    --bind 'enter:become(sesh connect {1})' \
     --bind 'tab:down,btab:up' \
     --bind "ctrl-a:change-prompt(⚡  )+reload($list)" \
     --bind "ctrl-t:change-prompt(🪟  )+reload($list -t)" \
@@ -19,6 +24,3 @@ target=$(
     --bind "ctrl-d:execute(sesh kill {1})+change-prompt(⚡  )+reload($list)" \
     --preview-window 'right:45%' \
     --preview 'sesh preview {1}'
-) || exit 0
-
-exec sesh connect "$target"

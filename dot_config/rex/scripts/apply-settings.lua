@@ -1,10 +1,14 @@
 -- Rex app settings, carried over from the Ghostty config. Rex keeps these in
 -- the app, not init.lua; apply them (Remote Control on) with:
 --   rex -C <client> do ~/.config/rex/scripts/apply-settings.lua
+
+-- Ghostty: theme = Catppuccin Mocha. Rex has no Catppuccin built in; this is
+-- Ghostty's bundled theme file, imported and selected.
+rex.client.queue("client.theme.import", {
+  path = os.getenv("HOME") .. "/.config/rex/themes/Catppuccin Mocha",
+})
+
 local settings = {
-  -- Ghostty: theme = Catppuccin Mocha
-  ["themes.dark.palette"] = "Catppuccin Mocha",
-  ["themes.light.palette"] = "Catppuccin Mocha",
   -- font-family = CommitMono, font-size = 16
   ["terminal.typography.font"] = "CommitMono",
   ["terminal.typography.size"] = 16,
