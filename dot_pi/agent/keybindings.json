@@ -1,5 +1,6 @@
 {
   "app.exit": [],
+  "app.interrupt": ["escape", "alt+c"],
   "tui.editor.deleteToLineStart": ["ctrl+u", "ctrl+alt+u"],
   "tui.altScreen.halfPageUp": "ctrl+u",
   "tui.altScreen.halfPageDown": "ctrl+d",
