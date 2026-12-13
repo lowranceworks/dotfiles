@@ -20,6 +20,24 @@ dir_length = 2
 git_dir_length = 2
 git_namer_use_worktree_root = true
 
+# Worktree checkouts (<repo>__worktrees/<worktree>, the workmux layout) are
+# named <repo>/<worktree>: ~/Projects/lowranceworks/dotfiles__worktrees/foo is
+# "dotfiles/foo". Anything else falls through to the namers above. Sesh finds a
+# running session by the name it derives from the path, so names must come
+# from here, not from renaming sessions afterwards.
+[[name_substitution]]
+find = '^.*/([^/]+)__worktrees/([^/]+)(/.*)?$'
+replace = "$1/$2$3"
+regex = true
+
+# Main checkouts are <org>/<repo>, whatever the case of ~/Projects: zoxide also
+# has ~/projects, which the git namer turned into "<org>/<repo>/Users/...".
+# Worktrees were already renamed above, so this no longer matches them.
+[[name_substitution]]
+find = '(?i)^~/projects/([^/]+/[^/]+)(/.*)?$'
+replace = "$1$2"
+regex = true
+
 # default
 # no startup_command: new sessions open as a single plain shell window
 [default_session]
