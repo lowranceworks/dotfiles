@@ -25,7 +25,34 @@ rex.bind("ctrl+a>ctrl+s", "session.switch")                                 -- :
 rex.bind("ctrl+a>shift+r", "client.config.reload")                          -- :37 bind R source-file
 rex.bind("ctrl+a>shift+k", "com.superlogical.terminal.clear")               -- :38 bind K send-keys clear
 rex.bind("ctrl+a>ctrl+c", "client.tab.new")                                 -- :54 bind-key ^C new-window
-rex.bind("ctrl+a>c", "pane.close")                                          -- :57 bind-key c kill-pane; the last pane closes its tab
+-- :57 bind-key c kill-pane: close the pane, or the tab when it's the tab's
+-- only pane (the app's pane.close leaves a last pane open).
+rex.action({
+  name = "pane_or_tab_close",
+  title = "Close Pane or Tab",
+  category = "Pane",
+  run = function(ctx)
+    local view, err = rex.session.view({})
+    if view == nil then
+      error(err, 0)
+    end
+    for _, w in ipairs(view.windows or {}) do
+      local panes, here = 0, false
+      for _, layer in ipairs(w.layers or {}) do
+        for _, b in ipairs(layer.blocks or {}) do
+          panes = panes + 1
+          here = here or b.block_id == ctx.block_id
+        end
+      end
+      if here then
+        rex.client.queue(panes > 1 and "pane.close" or "client.tab.close")
+        return
+      end
+    end
+    rex.client.queue("pane.close")
+  end,
+})
+rex.bind("ctrl+a>c", "pane_or_tab_close")
 rex.bind("ctrl+a>shift+'", "pane.split", { direction = "down" })            -- :60 bind-key '"' split-window
 rex.bind("ctrl+a>shift+5", "pane.split", { direction = "right" })           -- :61 bind-key % split-window -h
 
