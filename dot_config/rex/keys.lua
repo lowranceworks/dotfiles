@@ -25,7 +25,7 @@ rex.bind("ctrl+a>ctrl+s", "session.switch")                                 -- :
 rex.bind("ctrl+a>shift+r", "client.config.reload")                          -- :37 bind R source-file
 rex.bind("ctrl+a>shift+k", "com.superlogical.terminal.clear")               -- :38 bind K send-keys clear
 rex.bind("ctrl+a>ctrl+c", "client.tab.new")                                 -- :54 bind-key ^C new-window
-rex.bind("ctrl+a>c", "client.tab.close")                                    -- close the window (tab); was kill-pane, now ctrl+a x
+rex.bind("ctrl+a>c", "pane.close")                                          -- :57 bind-key c kill-pane; the last pane closes its tab
 rex.bind("ctrl+a>shift+'", "pane.split", { direction = "down" })            -- :60 bind-key '"' split-window
 rex.bind("ctrl+a>shift+5", "pane.split", { direction = "right" })           -- :61 bind-key % split-window -h
 
