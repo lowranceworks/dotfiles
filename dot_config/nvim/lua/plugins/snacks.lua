@@ -367,6 +367,9 @@ return {
         explorer = {
           hidden = true,
           layout = {
+            -- Hide the search prompt; the sidebar is just the file tree.
+            -- `/` or `i` in the list still reveals it on demand.
+            hidden = { "input" },
             layout = {
               width = 40,
               position = "left",
@@ -433,5 +436,32 @@ return {
 
     -- Add keymaps for buffer operations that BufferLine provided
     vim.keymap.set("n", "<leader>bo", "<cmd>BufferCloseOthers<cr>", { desc = "Close other buffers" })
+
+    -- Open the explorer sidebar on startup, keeping focus on the main window.
+    -- Skipped for diff mode, stdin, git commit/rebase messages, and when the
+    -- explorer is already open (e.g. `nvim <dir>` hijacks into it).
+    vim.api.nvim_create_autocmd("VimEnter", {
+      group = vim.api.nvim_create_augroup("snacks_explorer_autostart", { clear = true }),
+      callback = function(ev)
+        if vim.o.diff or vim.g.started_with_stdin then
+          return
+        end
+        local ft = vim.bo[ev.buf].filetype
+        if ft == "gitcommit" or ft == "gitrebase" then
+          return
+        end
+        vim.schedule(function()
+          if #Snacks.picker.get({ source = "explorer" }) == 0 then
+            Snacks.explorer({ focus = false })
+          end
+        end)
+      end,
+    })
+    vim.api.nvim_create_autocmd("StdinReadPre", {
+      group = "snacks_explorer_autostart",
+      callback = function()
+        vim.g.started_with_stdin = true
+      end,
+    })
   end,
 }
