@@ -9,7 +9,10 @@ local function navigate(wincmd, direction)
     local win = vim.api.nvim_get_current_win()
     vim.cmd.wincmd(wincmd)
     if vim.api.nvim_get_current_win() == win then
-      vim.system({ "rex", "focus", direction })
+      -- rex focus moves from the block the server thinks is focused, which can
+      -- lag behind the app (e.g. after prefix+k or a click). Focus this pane
+      -- first so the move starts here.
+      vim.system({ "sh", "-c", 'rex focus "$REX_BLOCK" >/dev/null && rex focus "$1"', "sh", direction })
     end
   end
 end

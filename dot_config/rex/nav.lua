@@ -10,7 +10,20 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
     if util.runs(ctx, passthrough) then
       return false
     end
-    util.perform(ctx, "pane.focus", { direction = direction })
+    -- Move focus on the server, like `rex focus` from nvim. Key presses often
+    -- arrive without ctx.client_id, so asking the app (client.perform) fails.
+    -- The server's focused block can lag behind the app's, so start from the
+    -- pane the key was pressed in.
+    if ctx.block_id then
+      rex.call("session.focus_block", { session_id = ctx.session_id, block_id = ctx.block_id })
+    end
+    local r, err = rex.call("session.focus_direction", {
+      session_id = ctx.session_id,
+      direction = direction,
+    })
+    if r == nil then
+      error(err, 0)
+    end
     return true
   end)
 end
