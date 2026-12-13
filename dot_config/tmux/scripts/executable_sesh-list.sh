@@ -12,8 +12,9 @@
 #
 #   sesh-list.sh [sesh list flags]   sesh sessions (icons, duplicates hidden)
 #   sesh-list.sh --find              directories two levels under ~ (fd)
+#   sesh-list.sh --worktrees         worktree rows only (running or not)
 #
-# With no flags, git worktrees (<repo>__worktrees/<name> under ~/Projects)
+# With no flags (or --worktrees), git worktrees (<repo>__worktrees/<name> under ~/Projects)
 # are listed after the running sessions, as "<parent>/<repo> <glyph> <name>",
 # unless a running session already sits in one. Their target is the path,
 # so `sesh connect` opens a session there named like the rows above. Under
@@ -50,6 +51,15 @@ worktrees() {
     done | sort -t $'\t' -k2,2 -k3,3
 }
 
+# --worktrees is the default list filtered to worktree rows: those carrying
+# the branch glyph, plus running sessions sitting in a worktree checkout
+# (Rex names those by path, e.g. dotfiles__worktrees/<name>, with no glyph).
+only_worktrees=0
+if [[ "${1:-}" == "--worktrees" ]]; then
+  only_worktrees=1
+  shift
+fi
+
 wt_file=$(mktemp)
 trap 'rm -f "$wt_file"' EXIT
 # Before the pipeline below: awk reads the file as it starts.
@@ -63,11 +73,11 @@ if [[ "${1:-}" == "--find" ]]; then
 else
   sesh list --icons --hide-duplicates --format $'{source}\t{session}\t{name}\t{path}' "$@"
 fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v on="$mauve" -v off="$reset" \
-  -v icon="$worktree_icon" -v wtfile="$wt_file" '
+  -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" '
   BEGIN {
     while ((getline line < wtfile) > 0) {
       split(line, f, "\t"); n++
-      wpath[n] = f[1]; wdisp[n] = icon " " f[2] " " on glyph " " f[3] off
+      wpath[n] = f[1]; is_wt[f[1]] = 1; wdisp[n] = icon " " f[2] " " on glyph " " f[3] off
     }
   }
   # Worktree rows go right after the running sessions.
@@ -78,7 +88,8 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v on="$mauve" -v off="$res
   }
   {
     src = $1; target = $2; disp = $3; path = $4
-    if (src == "tmux") { p = path; sub(/\/+$/, "", p); running[p] = 1 }
+    p = path; sub(/\/+$/, "", p)
+    if (src == "tmux") running[p] = 1
     else worktree_rows()
     sub(/~\/projects\//, "", disp)
     i = index(disp, " " glyph " ")
@@ -91,6 +102,8 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v on="$mauve" -v off="$res
       if (m && a[m] != "" && s) disp = substr(disp, 1, s - 1) a[m] "/" substr(disp, s)
       i = index(disp, " " glyph " ")
     }
+    # Glyph-less zoxide rows for a checkout would repeat its worktree row.
+    if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
     if (i) disp = substr(disp, 1, i) on substr(disp, i + 1) off
     print target, disp
   }

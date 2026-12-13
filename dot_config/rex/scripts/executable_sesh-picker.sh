@@ -12,12 +12,13 @@ exec fzf \
     --with-shell 'bash -c' \
     --delimiter '\t' --with-nth 2 \
     --no-sort --ansi --border-label ' sesh ' --prompt '⚡  ' \
-    --header '  ^a all ^t running ^g configs ^x zoxide ^d kill ^f find' \
+    --header '  ^s all ^t running ^w worktrees ^g configs ^x zoxide ^d kill ^f find' \
     --bind "start:reload($list)" \
     --bind 'enter:become(sesh connect {1} || { printf "\nPress enter to close"; read -r _; })' \
     --bind 'tab:down,btab:up' \
-    --bind "ctrl-a:change-prompt(⚡  )+reload($list)" \
+    --bind "ctrl-s:change-prompt(⚡  )+reload($list)" \
     --bind "ctrl-t:change-prompt(🪟  )+reload($list -t)" \
+    --bind "ctrl-w:change-prompt(🌳  )+reload($list --worktrees)" \
     --bind "ctrl-g:change-prompt(⚙️  )+reload($list -c)" \
     --bind "ctrl-x:change-prompt(📁  )+reload($list -z)" \
     --bind "ctrl-f:change-prompt(🔎  )+reload($list --find)" \

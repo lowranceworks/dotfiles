@@ -5,6 +5,7 @@
 - Feeds the `prefix + /` sesh picker (`tmux.sesh.conf`)
 - Prints `<target>\t<display>`: fzf shows and matches the display (`~/projects/` trimmed) and passes the real target to `sesh connect`
 - `--find` lists directories via `fd` instead of sesh
+- `--worktrees` lists only git worktree rows, running or not (picker `ctrl-w`; `ctrl-s` is all)
 
 ## workmux-menu.sh
 
