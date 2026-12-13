@@ -54,15 +54,13 @@ rex.action({
     if r == nil then
       error(err2, 0)
     end
-    -- The server moved focus; tell the app to show that tab too. The order of
-    -- view.windows is the app's tab order.
+    -- The server moved focus; tell the app to show that tab too. Name the
+    -- session and window: client.tab.goto's index can land in another session.
     if r.reversed and r.window_id then
-      for i, w in ipairs(view.windows or {}) do
-        if w.window_id == r.window_id then
-          rex.client.queue("client.tab.goto", { index = i })
-          break
-        end
-      end
+      rex.client.queue("session.select", {
+        session_id = r.session_id or view.session_id,
+        window_id = r.window_id,
+      })
     end
   end,
 })
