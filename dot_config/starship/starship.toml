@@ -1,6 +1,10 @@
 # sets user-defined palette (theme)
 palette = "catppuccin_mocha"
 
+# No blank line above the first prompt in a new pane; fish adds one after each
+# command instead (fish/conf.d/prompt_spacing.fish).
+add_newline = false
+
 format = """
 $username\
 $hostname\
