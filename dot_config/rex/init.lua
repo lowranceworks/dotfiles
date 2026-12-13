@@ -2,7 +2,7 @@
 -- App settings (theme, font, padding) live in scripts/apply-settings.lua.
 -- Pi and Claude Code resume after a restart through Rex's built-in rules.
 require("keys")
-require("copy_mode")
+require("scrollback")
 require("nav")
 require("sesh")
 require("workmux")

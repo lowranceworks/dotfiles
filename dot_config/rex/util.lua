@@ -82,6 +82,22 @@ function M.popup(ctx, command, bounds, label)
   end
 end
 
+-- Have the client that pressed the key perform one of its actions on this
+-- block. Works in key functions, where rex.client.queue doesn't. (The docs'
+-- rex.client.perform shorthand is nil in this build, so call the method.)
+function M.perform(ctx, action, args)
+  local r, err = rex.call("client.perform", {
+    client_id = ctx.client_id,
+    action = action,
+    args = args,
+    block_id = ctx.block_id,
+  })
+  if r == nil then
+    error(err, 0)
+  end
+  return r
+end
+
 -- Type text into the focused terminal.
 function M.write(ctx, data)
   rex.block.call(M.terminal, "write", { block_id = ctx.block_id, data = data })

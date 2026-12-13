@@ -1,8 +1,8 @@
 -- Rex keybindings migrated from tmux (~/.config/tmux) and Ghostty (~/.config/ghostty/config).
 local util = require("util")
 
--- tmux prefix ctrl+a: pressed twice, it reaches the program in the pane.
-rex.bind("ctrl+a>ctrl+a", "pane.send_key", { key = "ctrl+a" })
+-- tmux prefix ctrl+a. ctrl+a>ctrl+a is last tab (tmux.reset.conf:13 bind ^A
+-- last-window), so, as under tmux, programs don't receive ctrl+a.
 
 -- tmux: ~/.config/tmux/tmux.reset.conf
 rex.bind("ctrl+a>shift+h", "client.tab.previous")                           -- :8  bind H previous-window
@@ -25,7 +25,7 @@ rex.bind("ctrl+a>ctrl+s", "session.switch")                                 -- :
 rex.bind("ctrl+a>shift+r", "client.config.reload")                          -- :37 bind R source-file
 rex.bind("ctrl+a>shift+k", "com.superlogical.terminal.clear")               -- :38 bind K send-keys clear
 rex.bind("ctrl+a>ctrl+c", "client.tab.new")                                 -- :54 bind-key ^C new-window
-rex.bind("ctrl+a>c", "pane.close")                                          -- :57 bind-key c kill-pane
+rex.bind("ctrl+a>c", "client.tab.close")                                    -- close the window (tab); was kill-pane, now ctrl+a x
 rex.bind("ctrl+a>shift+'", "pane.split", { direction = "down" })            -- :60 bind-key '"' split-window
 rex.bind("ctrl+a>shift+5", "pane.split", { direction = "right" })           -- :61 bind-key % split-window -h
 
@@ -36,6 +36,38 @@ end
 rex.bind("ctrl+a>n", "client.tab.next")
 rex.bind("ctrl+a>p", "client.tab.previous")
 rex.bind("ctrl+a>o", "pane.focus_next")
+-- prefix+a: back to the last tab in this session (tmux last-window).
+-- Steps back through focus history to a pane in another tab.
+rex.action({
+  name = "tab_last",
+  title = "Last Tab",
+  category = "Tab",
+  run = function(ctx)
+    local view, err = rex.session.view({})
+    if view == nil then
+      error(err, 0)
+    end
+    local r, err2 = rex.call("focus_history.reverse", {
+      session_id = ctx.session_id,
+      not_window_id = view.active_window_id,
+    })
+    if r == nil then
+      error(err2, 0)
+    end
+    -- The server moved focus; tell the app to show that tab too. The order of
+    -- view.windows is the app's tab order.
+    if r.reversed and r.window_id then
+      for i, w in ipairs(view.windows or {}) do
+        if w.window_id == r.window_id then
+          rex.client.queue("client.tab.goto", { index = i })
+          break
+        end
+      end
+    end
+  end,
+})
+rex.bind("ctrl+a>a", "tab_last")
+rex.bind("ctrl+a>ctrl+a", "tab_last")
 rex.bind("ctrl+a>shift+1", "pane.move_to_new_tab")                          -- ! break-pane
 rex.bind("ctrl+a>shift+4", "session.rename")                                -- $ rename-session
 rex.bind("ctrl+a>shift+9", "session.previous")                              -- ( switch-client -p
@@ -77,3 +109,6 @@ rex.action({
   end,
 })
 rex.bind("cmd+q", "quit_foreground")
+
+-- Show or hide the sidebar (same as cmd+/).
+rex.bind("ctrl+a>b", "client.sidebar.toggle")

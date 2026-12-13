@@ -10,7 +10,7 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
     if util.runs(ctx, passthrough) then
       return false
     end
-    rex.client.queue("pane.focus", { direction = direction })
+    util.perform(ctx, "pane.focus", { direction = direction })
     return true
   end)
 end

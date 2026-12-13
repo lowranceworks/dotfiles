@@ -23,6 +23,12 @@ local settings = {
   ["interface.pane_padding.vertical"] = 20,
   -- which-key style hints after ctrl+a
   ["terminal.keyboard.sequence_hints"] = true,
+  -- Vertical tabs in a left sidebar (ctrl+j/k cycle them); toolbar on hover.
+  ["interface.toolbar.layout"] = "left",
+  ["interface.toolbar.auto_hide_toolbar"] = "on_hover",
+  -- Transparency/blur is GUI-only: Settings > Developer > Experimental >
+  -- Advanced appearance, then Interface > Appearance > Advanced customization.
+  -- (interface.appearance.style = "glass" needs macOS 26+; it errors on 15.)
 }
 
 for key, value in pairs(settings) do
