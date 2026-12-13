@@ -1,11 +1,16 @@
 # sets user-defined palette (theme)
 palette = "catppuccin_mocha"
 
+# No blank line above the first prompt in a new pane; fish adds one after each
+# command instead (fish/conf.d/prompt_spacing.fish).
+add_newline = false
+
 format = """
 $username\
 $hostname\
-$directory\
+${custom.directory}\
 $git_branch\
+${custom.git_kind}\
 $git_commit\
 $git_status\
 $kubernetes\
@@ -20,17 +25,51 @@ $status\
 $line_break\
 $character"""
 
-[directory]
+# Replaces the built-in directory module, which can't be hidden conditionally.
+# Same rendering (~ for $HOME, substitutions, last 2 components, lock when
+# read-only), except inside a linked git worktree it shows the main checkout's
+# path: dotfiles__worktrees/<name> reads as lowranceworks/dotfiles.
+[custom.directory]
+description = "Current directory; linked worktrees show the main checkout's path"
+when = true
+shell = ["sh"]
 style = "bold green"
-# Show the repo's parent dir (e.g. campaignhelm/proxmox-terraform), not just the repo name.
-truncate_to_repo = false
-truncation_length = 2
-
-[directory.substitutions]
-'Documents' = '󰈙'
-'Downloads' = ' '
-'Music' = ' '
-'Pictures' = ' '
+format = "[$output]($style) "
+command = '''
+path=$PWD
+{ read -r top; read -r gitdir; read -r common; } <<EOF
+$(git rev-parse --path-format=absolute --show-toplevel --git-dir --git-common-dir 2>/dev/null)
+EOF
+if [ -n "$common" ] && [ "$gitdir" != "$common" ] && [ "${common##*/}" = .git ]; then
+  phys=$(pwd -P)
+  path=${common%/.git}${phys#"$top"}
+fi
+case $path in
+  "$HOME") path="~" ;;
+  "$HOME"/*) path="~${path#"$HOME"}" ;;
+esac
+sub() {
+  while :; do
+    case $path in *"$1"*) path=${path%%"$1"*}$2${path#*"$1"} ;; *) return ;; esac
+  done
+}
+sub Documents '󰈙'
+sub Downloads ' '
+sub Music ' '
+sub Pictures ' '
+case $path in
+  /) ;;
+  *)
+    t=${path#/}; last=${t##*/}; head=${t%/*}
+    if [ "$head" != "$t" ]; then
+      prev=${head##*/}
+      [ "$prev" != "$head" ] && path=$prev/$last
+    fi
+    ;;
+esac
+[ -w . ] || path="$path 🔒"
+printf '%s' "$path"
+'''
 
 [character]
 # vi mode, after joshmedeski/dotfiles: chevron in insert, Vim logo (e62b) in normal.
@@ -51,8 +90,22 @@ style = "bold yellow"
 min_time = 2_000
 
 [git_branch]
-symbol = ''
-format = '[on](white) [$symbol$branch]($style) '
+format = '[on](white) [$branch]($style) '
+
+# Icon after the branch name: a tree in a linked worktree, a branch otherwise.
+[custom.git_kind]
+description = "Worktree or branch icon"
+when = true
+require_repo = true
+shell = ["sh"]
+style = "bold purple"
+format = "[$output]($style) "
+command = '''
+{ read -r gitdir; read -r common; } <<EOF
+$(git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null)
+EOF
+if [ "$gitdir" = "$common" ]; then printf '%s' ''; else printf '%s' ''; fi
+'''
 
 [git_commit]
 only_detached = true
