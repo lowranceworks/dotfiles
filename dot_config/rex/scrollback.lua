@@ -114,8 +114,10 @@ end
 -- tmux.conf:38-39: a full-screen program gets ctrl+u. Otherwise ctrl+u
 -- opens the scrollback half a page up. ctrl+d is unbound: it always reaches
 -- the terminal (fish deletes a character, or exits on an empty line).
+-- Fish gets ctrl+u too (fish_user_key_bindings.fish): in vi normal mode it
+-- enters copy mode and goes up, and in insert mode it opens the scrollback.
 rex.bind("ctrl+u", function(ctx)
-  if full_screen(ctx) then
+  if full_screen(ctx) or util.runs(ctx, { fish = true }) then
     return false
   end
   open_scrollback(ctx, "half_page_up")

@@ -64,6 +64,19 @@ rex.action({
   end,
 })
 
+-- Enter copy mode from fish's normal mode and move at once: K and ctrl+u there
+-- call this (fish_user_key_bindings.fish) with to = up or half_page_up.
+rex.action({
+  name = "copy_mode_enter_move",
+  title = "Enter Copy Mode and Move",
+  category = "Pane",
+  args = { to = "string" },
+  run = function(_, args)
+    enter(true)
+    queue("pane.copy_mode.move", { to = args.to })
+  end,
+})
+
 rex.action({
   name = "copy_mode_leave",
   title = "Leave Copy Mode",

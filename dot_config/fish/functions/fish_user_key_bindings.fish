@@ -18,6 +18,12 @@ function fish_user_key_bindings
     # nvim's :terminal inherits Rex's env, but Esc there belongs to nvim.
     if set -q REX_BLOCK; and not set -q TMUX; and not set -q NVIM
         bind -M default escape __rex_copy_mode
+        # K and ctrl+u in normal mode enter copy mode and go up a line or half a
+        # page. In insert mode ctrl+u keeps opening the Neovim scrollback; Rex
+        # passes ctrl+u to fish (rex/scrollback.lua) so fish can tell the modes apart.
+        bind -M default K '__rex_copy_move up'
+        bind -M default ctrl-u '__rex_copy_move half_page_up'
+        bind -M insert ctrl-u __rex_scrollback
     end
 
     # Paste from the same clipboard used by tmux and Neovim.
