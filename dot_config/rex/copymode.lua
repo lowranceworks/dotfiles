@@ -9,9 +9,12 @@
 -- Not here: yf<char> / yt<char>. Rex's find waits for the next key typed, so
 -- the yank would run before the character; use v, t<char>, enter instead.
 --
--- enter yanks an existing selection (v, V, ctrl+v); `y` is no longer a
--- one-key yank, because Rex can't bind a key as both an action and a prefix.
--- q, esc and ctrl+[ leave copy mode.
+-- With a selection (v, V, ctrl+v), `y` and enter yank it, as usual. Rex can't
+-- bind a key as both an action and a prefix, so v/V/ctrl+v also enter the key
+-- mode "copy_visual", where `y` is a plain yank and the operators are off.
+-- Pressing v/V/ctrl+v again there ends or changes the selection but stays in
+-- the mode, so a `y` after cancelling a selection yanks nothing and leaves
+-- copy mode. q, esc and ctrl+[ leave copy mode.
 --
 -- How it works: copy mode lives in the app and has no key table the config can
 -- add to, so entering copy mode here also enters the key mode "copy". Only
@@ -25,6 +28,7 @@
 -- line can pick the wrong word.
 
 local MODE = "copy"
+local VISUAL = "copy_visual"
 
 local function queue(action, args)
   rex.client.queue(action, args)
@@ -49,6 +53,23 @@ rex.action({
     queue("client.mode.exit_all")
   end,
 })
+
+-- v, V and ctrl+v: start (or end) the selection, and use the visual mode.
+local function visual(name, title, select_mode)
+  rex.action({
+    name = name,
+    title = title,
+    category = "Copy Mode",
+    run = function()
+      queue("pane.copy_mode.select", { mode = select_mode })
+      queue("client.mode.enter", { name = VISUAL })
+    end,
+  })
+end
+
+visual("copy_visual_char", "Select Characters", "char")
+visual("copy_visual_line", "Select Lines", "line")
+visual("copy_visual_block", "Select Block", "block")
 
 -- An action that runs `steps` (client action, args pairs), yanks the
 -- selection they build, and leaves the mode (the yank leaves copy mode).
@@ -108,7 +129,12 @@ bind("y>shift+w", "copy_yank_big_word_fwd")
 bind("y>i>w", "copy_yank_inner_word")
 bind("y>i>shift+w", "copy_yank_inner_big_word")
 
+bind("v", "copy_visual_char")
+bind("shift+v", "copy_visual_line")
+bind("ctrl+v", "copy_visual_block")
 bind("enter", "copy_yank_selection")
+-- Rex's own D yanks to the end of the line and leaves copy mode.
+bind("shift+d", "copy_yank_to_eol")
 bind("q", "copy_mode_leave")
 bind("esc", "copy_mode_leave")
 -- The keys that enter copy mode also leave it, so they can't stack a second mode.
@@ -116,6 +142,24 @@ bind("ctrl+[BracketLeft]", "copy_mode_leave")
 bind("ctrl+a>[", "copy_mode_leave")
 bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
 bind("shift+cmd+c", "copy_mode_leave")
+
+-- The visual mode sits on top of "copy": its keys win, the rest fall through.
+local function visual_bind(key, action)
+  rex.bind(VISUAL .. "/" .. key, action)
+end
+
+visual_bind("y", "copy_yank_selection")
+visual_bind("enter", "copy_yank_selection")
+visual_bind("v", "copy_visual_char")
+visual_bind("shift+v", "copy_visual_line")
+visual_bind("ctrl+v", "copy_visual_block")
+visual_bind("q", "copy_mode_leave")
+visual_bind("esc", "copy_mode_leave")
+visual_bind("ctrl+[BracketLeft]", "copy_mode_leave")
+visual_bind("ctrl+a>[", "copy_mode_leave")
+visual_bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
+visual_bind("shift+cmd+c", "copy_mode_leave")
+visual_bind("shift+d", "copy_yank_to_eol")
 
 -- Key handlers get no client, so the keys that enter copy mode are bound to
 -- the action above, which can queue client actions. "[" opens a physical-key
