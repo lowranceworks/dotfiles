@@ -26,6 +26,8 @@ local settings = {
   -- Name tabs and pane headers from the shell's title (fish_title: "fish"),
   -- not Rex's program + full path.
   ["terminal.titles.prefer_generated"] = false,
+  -- No header strip (shell title + split/close buttons) above each pane.
+  ["interface.panes.headers"] = "hidden",
   -- Vertical tabs in a left sidebar; toolbar on hover.
   ["interface.toolbar.layout"] = "left",
   ["interface.toolbar.auto_hide_toolbar"] = "on_hover",
