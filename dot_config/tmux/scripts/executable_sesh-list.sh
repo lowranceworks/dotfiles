@@ -34,6 +34,7 @@ set -euo pipefail
 branch_glyph=$(printf '\363\260\230\254')
 tree_glyph=$(printf '\363\260\220\205')
 worktree_icon=$(printf '\033[33m\356\234\245\033[39m')
+branch_icon=$(printf '\356\234\245')  # nf-dev-git_branch (U+E725), starship's branch icon
 mauve=$'\e[38;2;203;166;247m'
 reset=$'\e[39m'
 worktree_root="$HOME/Projects"
@@ -76,12 +77,25 @@ if [[ "${1:-}" == "--find" ]]; then
 else
   sesh list --icons --hide-duplicates --format $'{source}\t{session}\t{name}\t{path}' "$@"
 fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on="$mauve" -v off="$reset" \
-  -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" '
+  -v bicon="$branch_icon" -v home="$HOME" -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" '
   BEGIN {
     while ((getline line < wtfile) > 0) {
       split(line, f, "\t"); n++
       wpath[n] = f[1]; is_wt[f[1]] = 1; wdisp[n] = icon " " f[2] " " on tree " " f[3] off
     }
+  }
+  # The branch a plain checkout is on, read from .git/HEAD (no git per row:
+  # the list has hundreds). In a linked worktree .git is a file, so it has none.
+  function branch_of(p,   f, l) {
+    if (p ~ /^~\//) p = home substr(p, 2)
+    f = p "/.git/HEAD"
+    if ((getline l < f) > 0) {
+      close(f)
+      if (sub(/^ref: refs\/heads\//, "", l)) return l
+      return substr(l, 1, 7)  # detached HEAD: short hash
+    }
+    close(f)
+    return ""
   }
   # Worktree rows go right after the running sessions.
   function worktree_rows(   k) {
@@ -108,6 +122,7 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
     # Glyph-less zoxide rows for a checkout would repeat its worktree row.
     if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
     if (i) disp = substr(disp, 1, i) on tree substr(disp, i + 1 + length(glyph)) off
+    else if (path != "" && (b = branch_of(path)) != "") disp = disp " " on bicon " " b off
     print target, disp
   }
   END { worktree_rows() }'
