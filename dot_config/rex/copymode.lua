@@ -6,6 +6,7 @@
 --   ye yE     to word / WORD end  yb yB  back a word / WORD
 --   yw yW     to the next word / WORD (stopping short of it, as vim does)
 --   yiw yiW   the word / WORD under the cursor
+--   zz        the cursor to the middle screen row (M; vim's zz recentres the view)
 -- Not here: yf<char> / yt<char>. Rex's find waits for the next key typed, so
 -- the yank would run before the character; use v, t<char>, enter instead.
 --
@@ -166,8 +167,8 @@ operator("copy_yank_inner_big_word", "Yank WORD", {
   move("right"), move("big_word_backward"), char, move("big_word_end"),
 })
 
-local function bind(key, action)
-  rex.bind(MODE .. "/" .. key, action)
+local function bind(key, action, args)
+  rex.bind(MODE .. "/" .. key, action, args)
 end
 
 bind("y>y", "copy_yank_line")
@@ -182,6 +183,9 @@ bind("y>shift+w", "copy_yank_big_word_fwd")
 bind("y>i>w", "copy_yank_inner_word")
 bind("y>i>shift+w", "copy_yank_inner_big_word")
 
+-- zz: vim centres the view on the cursor, which Rex can't do (nothing scrolls
+-- relative to the cursor). This is M: the cursor goes to the middle screen row.
+bind("z>z", "pane.copy_mode.move", { to = "screen_middle" })
 bind("v", "copy_visual_char")
 bind("shift+v", "copy_visual_line")
 bind("ctrl+v", "copy_visual_block")
@@ -199,12 +203,13 @@ bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
 bind("shift+cmd+c", "copy_mode_leave")
 
 -- The visual mode sits on top of "copy": its keys win, the rest fall through.
-local function visual_bind(key, action)
-  rex.bind(VISUAL .. "/" .. key, action)
+local function visual_bind(key, action, args)
+  rex.bind(VISUAL .. "/" .. key, action, args)
 end
 
 visual_bind("y", "copy_yank_selection")
 visual_bind("enter", "copy_yank_selection")
+visual_bind("z>z", "pane.copy_mode.move", { to = "screen_middle" })
 visual_bind("v", "copy_visual_char")
 visual_bind("shift+v", "copy_visual_line")
 visual_bind("ctrl+v", "copy_visual_block")
