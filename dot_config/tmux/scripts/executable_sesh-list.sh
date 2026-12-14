@@ -25,11 +25,14 @@ set -euo pipefail
 # in sesh.toml). The display prefixes the repo's parent directory, taken from
 # the session path (<parent>/<repo>__worktrees/<wt>), so it reads
 # "<parent>/<repo> <glyph> <branch>" like plain repo rows; the target keeps the
-# real session name. The branch glyph + branch are painted Catppuccin Mocha
-# Mauve so they stand out from plain repo sessions. Glyphs as UTF-8 bytes so
-# the script stays ASCII: nf-md-source_branch (U+F062C) and, for worktree rows
-# that aren't sessions yet, nf-dev-git_branch (U+E725).
+# real session name. The glyph + worktree name are painted Catppuccin Mocha
+# Mauve so they stand out from plain repo sessions. sesh's glyph,
+# nf-md-source_branch (U+F062C), is shown as nf-fa-tree (U+F1BB), the
+# worktree icon in the starship prompt (custom.git_kind). Worktree rows that
+# aren't sessions yet lead with nf-dev-git_branch (U+E725). Glyphs as UTF-8
+# bytes so the script stays ASCII.
 branch_glyph=$(printf '\363\260\230\254')
+tree_glyph=$(printf '\357\206\273')
 worktree_icon=$(printf '\033[33m\356\234\245\033[39m')
 mauve=$'\e[38;2;203;166;247m'
 reset=$'\e[39m'
@@ -72,12 +75,12 @@ if [[ "${1:-}" == "--find" ]]; then
     awk -v home="$HOME" -v OFS='\t' '{ d = $0; sub("^" home, "~", d); print "find", $0, d, "" }'
 else
   sesh list --icons --hide-duplicates --format $'{source}\t{session}\t{name}\t{path}' "$@"
-fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v on="$mauve" -v off="$reset" \
+fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on="$mauve" -v off="$reset" \
   -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" '
   BEGIN {
     while ((getline line < wtfile) > 0) {
       split(line, f, "\t"); n++
-      wpath[n] = f[1]; is_wt[f[1]] = 1; wdisp[n] = icon " " f[2] " " on glyph " " f[3] off
+      wpath[n] = f[1]; is_wt[f[1]] = 1; wdisp[n] = icon " " f[2] " " on tree " " f[3] off
     }
   }
   # Worktree rows go right after the running sessions.
@@ -104,7 +107,7 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v on="$mauve" -v off="$res
     }
     # Glyph-less zoxide rows for a checkout would repeat its worktree row.
     if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
-    if (i) disp = substr(disp, 1, i) on substr(disp, i + 1) off
+    if (i) disp = substr(disp, 1, i) on tree substr(disp, i + 1 + length(glyph)) off
     print target, disp
   }
   END { worktree_rows() }'
