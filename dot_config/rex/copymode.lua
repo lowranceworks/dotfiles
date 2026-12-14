@@ -199,10 +199,11 @@ bind("q", "copy_mode_leave")
 bind("i", "copy_insert")
 bind("a", "copy_append")
 bind("esc", "copy_mode_leave")
--- The keys that enter copy mode also leave it, so they can't stack a second mode.
+-- The single keys that enter copy mode also leave it. No ctrl+a sequences here:
+-- a key that doesn't continue a sequence in this mode opens Rex's full key
+-- panel, so ctrl+a falls through to the normal prefix bindings. ctrl+a [ in
+-- copy mode then does nothing (copy mode is already on, so nothing stacks).
 bind("ctrl+[BracketLeft]", "copy_mode_leave")
-bind("ctrl+a>[", "copy_mode_leave")
-bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
 bind("shift+cmd+c", "copy_mode_leave")
 
 -- The visual mode sits on top of "copy": its keys win, the rest fall through.
@@ -221,8 +222,6 @@ visual_bind("i", "copy_insert")
 visual_bind("a", "copy_append")
 visual_bind("esc", "copy_mode_leave")
 visual_bind("ctrl+[BracketLeft]", "copy_mode_leave")
-visual_bind("ctrl+a>[", "copy_mode_leave")
-visual_bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
 visual_bind("shift+cmd+c", "copy_mode_leave")
 visual_bind("shift+d", "copy_yank_to_eol")
 
