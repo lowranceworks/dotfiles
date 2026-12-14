@@ -6,7 +6,7 @@
 --   ye yE     to word / WORD end  yb yB  back a word / WORD
 --   yw yW     to the next word / WORD (stopping short of it, as vim does)
 --   yiw yiW   the word / WORD under the cursor
---   zz        the cursor to the middle screen row (M; vim's zz recentres the view)
+--   z (zz)    the cursor to the middle screen row (M; vim's zz recentres the view)
 -- Not here: yf<char> / yt<char>. Rex's find waits for the next key typed, so
 -- the yank would run before the character; use v, t<char>, enter instead.
 --
@@ -185,7 +185,10 @@ bind("y>i>shift+w", "copy_yank_inner_big_word")
 
 -- zz: vim centres the view on the cursor, which Rex can't do (nothing scrolls
 -- relative to the cursor). This is M: the cursor goes to the middle screen row.
-bind("z>z", "pane.copy_mode.move", { to = "screen_middle" })
+-- A single z, not a z>z sequence: a pending sequence in this mode opened Rex's
+-- key panel, which the sequence-hints setting doesn't stop. zz still works,
+-- since the second z moves to the same row.
+bind("z", "pane.copy_mode.move", { to = "screen_middle" })
 bind("v", "copy_visual_char")
 bind("shift+v", "copy_visual_line")
 bind("ctrl+v", "copy_visual_block")
@@ -209,7 +212,7 @@ end
 
 visual_bind("y", "copy_yank_selection")
 visual_bind("enter", "copy_yank_selection")
-visual_bind("z>z", "pane.copy_mode.move", { to = "screen_middle" })
+visual_bind("z", "pane.copy_mode.move", { to = "screen_middle" })
 visual_bind("v", "copy_visual_char")
 visual_bind("shift+v", "copy_visual_line")
 visual_bind("ctrl+v", "copy_visual_block")
