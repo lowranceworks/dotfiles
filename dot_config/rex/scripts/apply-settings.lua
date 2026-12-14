@@ -21,8 +21,9 @@ local settings = {
   -- window-padding-x = 30, window-padding-y = 20,10
   ["interface.pane_padding.horizontal"] = 30,
   ["interface.pane_padding.vertical"] = 20,
-  -- which-key style hints after ctrl+a
-  ["terminal.keyboard.sequence_hints"] = true,
+  -- No which-key style popup after a prefix key (ctrl+a, and y/z in copy mode).
+  -- Set to true to get it back.
+  ["terminal.keyboard.sequence_hints"] = false,
   -- Name tabs and pane headers from the shell's title (fish_title: "fish"),
   -- not Rex's program + full path.
   ["terminal.titles.prefer_generated"] = false,
