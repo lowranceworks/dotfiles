@@ -27,12 +27,12 @@ set -euo pipefail
 # "<parent>/<repo> <glyph> <branch>" like plain repo rows; the target keeps the
 # real session name. The glyph + worktree name are painted Catppuccin Mocha
 # Mauve so they stand out from plain repo sessions. sesh's glyph,
-# nf-md-source_branch (U+F062C), is shown as nf-fa-tree (U+F1BB), the
+# nf-md-source_branch (U+F062C), is shown as nf-md-pine_tree (U+F0405), the
 # worktree icon in the starship prompt (custom.git_kind). Worktree rows that
 # aren't sessions yet lead with nf-dev-git_branch (U+E725). Glyphs as UTF-8
 # bytes so the script stays ASCII.
 branch_glyph=$(printf '\363\260\230\254')
-tree_glyph=$(printf '\357\206\273')
+tree_glyph=$(printf '\363\260\220\205')
 worktree_icon=$(printf '\033[33m\356\234\245\033[39m')
 mauve=$'\e[38;2;203;166;247m'
 reset=$'\e[39m'

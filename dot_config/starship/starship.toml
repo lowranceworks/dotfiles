@@ -104,7 +104,7 @@ command = '''
 { read -r gitdir; read -r common; } <<EOF
 $(git rev-parse --path-format=absolute --git-dir --git-common-dir 2>/dev/null)
 EOF
-if [ "$gitdir" = "$common" ]; then printf '%s' ''; else printf '%s' ''; fi
+if [ "$gitdir" = "$common" ]; then printf '%s' ''; else printf '%s' '󰐅'; fi
 '''
 
 [git_commit]
