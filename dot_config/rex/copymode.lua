@@ -1,0 +1,126 @@
+-- Vim-style yank operators on top of Rex's native copy mode.
+--
+-- Rex's copy mode needs a visual selection before `y`. Here `y` becomes an
+-- operator prefix, so these work from the cursor without selecting first:
+--   yy        the line            y$  to end of line     y0  to start of line
+--   ye yE     to word / WORD end  yb yB  back a word / WORD
+--   yw yW     to the next word / WORD (stopping short of it, as vim does)
+--   yiw yiW   the word / WORD under the cursor
+-- Not here: yf<char> / yt<char>. Rex's find waits for the next key typed, so
+-- the yank would run before the character; use v, t<char>, enter instead.
+--
+-- enter yanks an existing selection (v, V, ctrl+v); `y` is no longer a
+-- one-key yank, because Rex can't bind a key as both an action and a prefix.
+-- q, esc and ctrl+[ leave copy mode.
+--
+-- How it works: copy mode lives in the app and has no key table the config can
+-- add to, so entering copy mode here also enters the key mode "copy". Only
+-- the keys below belong to it; every other key still reaches copy mode. The
+-- mode must end with copy mode, so every key that ends copy mode is bound
+-- here and queues client.mode.exit_all. If a mode is ever left behind (`y`
+-- stops typing in the shell), run `rex do client.mode.exit_all`.
+--
+-- Approximations: Rex has no text objects, so yiw steps right, back to the
+-- word start, then selects to the word end; a one-letter word at the end of a
+-- line can pick the wrong word.
+
+local MODE = "copy"
+
+local function queue(action, args)
+  rex.client.queue(action, args)
+end
+
+rex.action({
+  name = "copy_mode_enter",
+  title = "Enter Copy Mode (with yank operators)",
+  category = "Pane",
+  run = function()
+    queue("pane.copy_mode.enter")
+    queue("client.mode.enter", { name = MODE })
+  end,
+})
+
+rex.action({
+  name = "copy_mode_leave",
+  title = "Leave Copy Mode",
+  category = "Pane",
+  run = function()
+    queue("pane.copy_mode.exit")
+    queue("client.mode.exit_all")
+  end,
+})
+
+-- An action that runs `steps` (client action, args pairs), yanks the
+-- selection they build, and leaves the mode (the yank leaves copy mode).
+local function operator(name, title, steps)
+  rex.action({
+    name = name,
+    title = title,
+    category = "Copy Mode",
+    run = function()
+      for _, step in ipairs(steps) do
+        queue(step[1], step[2])
+      end
+      queue("pane.copy_mode.yank")
+      queue("client.mode.exit_all")
+    end,
+  })
+end
+
+local function move(to, select)
+  return { "pane.copy_mode.move", { to = to, select = select or nil } }
+end
+
+local char = { "pane.copy_mode.select", { mode = "char" } }
+
+operator("copy_yank_selection", "Yank Selection", {})
+operator("copy_yank_line", "Yank Line", { { "pane.copy_mode.select", { mode = "line" } } })
+operator("copy_yank_to_eol", "Yank to End of Line", { move("line_end", true) })
+operator("copy_yank_to_bol", "Yank to Start of Line", { move("line_start", true) })
+operator("copy_yank_word_end", "Yank to Word End", { move("word_end", true) })
+operator("copy_yank_big_word_end", "Yank to WORD End", { move("big_word_end", true) })
+operator("copy_yank_word_back", "Yank Back a Word", { move("word_backward", true) })
+operator("copy_yank_big_word_back", "Yank Back a WORD", { move("big_word_backward", true) })
+-- Vim's yw stops before the next word; a selection includes the character
+-- the cursor lands on, so step back one.
+operator("copy_yank_word_fwd", "Yank to Next Word", { move("word_forward", true), move("left") })
+operator("copy_yank_big_word_fwd", "Yank to Next WORD", { move("big_word_forward", true), move("left") })
+operator("copy_yank_inner_word", "Yank Word", {
+  move("right"), move("word_backward"), char, move("word_end"),
+})
+operator("copy_yank_inner_big_word", "Yank WORD", {
+  move("right"), move("big_word_backward"), char, move("big_word_end"),
+})
+
+local function bind(key, action)
+  rex.bind(MODE .. "/" .. key, action)
+end
+
+bind("y>y", "copy_yank_line")
+bind("y>shift+4", "copy_yank_to_eol")
+bind("y>0", "copy_yank_to_bol")
+bind("y>e", "copy_yank_word_end")
+bind("y>shift+e", "copy_yank_big_word_end")
+bind("y>b", "copy_yank_word_back")
+bind("y>shift+b", "copy_yank_big_word_back")
+bind("y>w", "copy_yank_word_fwd")
+bind("y>shift+w", "copy_yank_big_word_fwd")
+bind("y>i>w", "copy_yank_inner_word")
+bind("y>i>shift+w", "copy_yank_inner_big_word")
+
+bind("enter", "copy_yank_selection")
+bind("q", "copy_mode_leave")
+bind("esc", "copy_mode_leave")
+-- The keys that enter copy mode also leave it, so they can't stack a second mode.
+bind("ctrl+[BracketLeft]", "copy_mode_leave")
+bind("ctrl+a>[", "copy_mode_leave")
+bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_leave")
+bind("shift+cmd+c", "copy_mode_leave")
+
+-- Key handlers get no client, so the keys that enter copy mode are bound to
+-- the action above, which can queue client actions. "[" opens a physical-key
+-- name, so name the key. ctrl+a [ is tmux's prefix+[.
+rex.bind("ctrl+[BracketLeft]", "copy_mode_enter")
+rex.bind("ctrl+a>[", "copy_mode_enter")
+rex.bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_enter")
+rex.bind("shift+cmd+c", "copy_mode_enter")

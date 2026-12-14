@@ -7,7 +7,8 @@
 --   ctrl+u          at a prompt, the same; full-screen programs get the key
 -- Inside: all of vim; ctrl+u/d recentre (zz); a yank copies to the clipboard
 -- and closes; q, i or a closes. Settings: scripts/scrollback-nvim.lua.
--- Rex's copy mode: ctrl+[, ctrl+a [, ctrl+a ctrl+[ or shift+cmd+c (bound below).
+-- Rex's copy mode, with yank operators: ctrl+[, ctrl+a [, ctrl+a ctrl+[ or
+-- shift+cmd+c (copymode.lua).
 local util = require("util")
 
 local shells = { fish = true, zsh = true, bash = true, sh = true }
@@ -120,11 +121,3 @@ rex.bind("ctrl+u", function(ctx)
   open_scrollback(ctx, "half_page_up")
   return true
 end)
-
--- ctrl+[ enters Rex's native copy mode, bound straight to the action as in
--- omerxx's config: key handlers here get no client, so a Lua function can't
--- start client actions. "[" opens a physical-key name, so name the key.
--- ctrl+a [ is tmux's prefix+[; ctrl+a ctrl+[ is the same with ctrl held on.
-rex.bind("ctrl+[BracketLeft]", "pane.copy_mode.enter")
-rex.bind("ctrl+a>[", "pane.copy_mode.enter")
-rex.bind("ctrl+a>ctrl+[BracketLeft]", "pane.copy_mode.enter")
