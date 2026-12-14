@@ -158,7 +158,7 @@ alt-f = 'workspace F'
 alt-shift-f = ['move-node-to-workspace F', 'workspace F']
 
 # left row 4
-alt-z = 'workspace Z'
+# alt-z left free for Pi copy mode (copy-mode.enter)
 alt-shift-z = ['move-node-to-workspace Z', 'workspace Z']
 alt-x = 'workspace X'
 alt-shift-x = ['move-node-to-workspace X', 'workspace X']
