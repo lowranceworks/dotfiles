@@ -15,3 +15,6 @@ id = "npm:pi-vimmode"
 
 [[piPackages]]
 id = "npm:pi-copy-mode"
+
+[[piPackages]]
+id = "npm:@luan.sh/pi-xsettings"
