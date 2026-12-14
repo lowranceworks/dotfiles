@@ -232,3 +232,41 @@ rex.bind("ctrl+[BracketLeft]", "copy_mode_enter")
 rex.bind("ctrl+a>[", "copy_mode_enter")
 rex.bind("ctrl+a>ctrl+[BracketLeft]", "copy_mode_enter")
 rex.bind("shift+cmd+c", "copy_mode_enter")
+
+-- ctrl+a in copy mode. Rex's copy mode opens its full key panel as soon as any
+-- key sequence starts, ctrl+a included, and the sequence-hints setting doesn't
+-- stop it. So ctrl+a is a single key here: it leaves copy mode and enters the
+-- one-shot key mode "prefix", which holds a copy of every ctrl+a binding (made
+-- by mirror_prefix, from init.lua once all modules have bound theirs). The next
+-- key then does what it does after ctrl+a. "prefix" is exclusive, so a key it
+-- doesn't bind does nothing rather than reaching the terminal; esc cancels it.
+local PREFIX = "prefix"
+
+rex.action({
+  name = "copy_prefix",
+  title = "Leave Copy Mode for the ctrl+a Prefix",
+  category = "Copy Mode",
+  run = function()
+    queue("pane.copy_mode.exit")
+    queue("client.mode.exit_all")
+    queue("client.mode.enter", { name = PREFIX, once = true })
+  end,
+})
+
+bind("ctrl+a", "copy_prefix")
+visual_bind("ctrl+a", "copy_prefix")
+
+local M = {}
+
+-- Copy each ctrl+a><keys> binding outside a mode into the "prefix" mode.
+function M.mirror_prefix()
+  rex.mode(PREFIX, { exclusive = true })
+  for _, b in ipairs(rex.bindings()) do
+    local rest = b.mode == nil and b.action ~= nil and b.key:match("^ctrl%+a>(.+)$")
+    if rest then
+      rex.bind(PREFIX .. "/" .. rest, b.action, b.args)
+    end
+  end
+end
+
+return M

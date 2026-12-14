@@ -7,3 +7,5 @@ require("copymode")
 require("nav")
 require("sesh")
 require("workmux")
+-- Last, so it copies every module's ctrl+a bindings (copymode.lua).
+require("copymode").mirror_prefix()
