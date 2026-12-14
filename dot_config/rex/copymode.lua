@@ -14,7 +14,10 @@
 -- mode "copy_visual", where `y` is a plain yank and the operators are off.
 -- Pressing v/V/ctrl+v again there ends or changes the selection but stays in
 -- the mode, so a `y` after cancelling a selection yanks nothing and leaves
--- copy mode. q, esc and ctrl+[ leave copy mode.
+-- copy mode. q, esc and ctrl+[ leave copy mode. i and a leave it too, back to
+-- typing: when copy mode was entered from fish's vi normal mode (esc esc, which
+-- runs copy_mode_enter_normal), they also send i or a, putting fish in insert
+-- mode. From any other entry they only leave, since a sent key would be typed.
 --
 -- How it works: copy mode lives in the app and has no key table the config can
 -- add to, so entering copy mode here also enters the key mode "copy". Only
@@ -34,13 +37,30 @@ local function queue(action, args)
   rex.client.queue(action, args)
 end
 
+-- Whether copy mode was entered from fish's vi normal mode (see i and a below).
+local from_normal = false
+
+local function enter(normal)
+  from_normal = normal
+  queue("pane.copy_mode.enter")
+  queue("client.mode.enter", { name = MODE })
+end
+
 rex.action({
   name = "copy_mode_enter",
   title = "Enter Copy Mode (with yank operators)",
   category = "Pane",
   run = function()
-    queue("pane.copy_mode.enter")
-    queue("client.mode.enter", { name = MODE })
+    enter(false)
+  end,
+})
+
+rex.action({
+  name = "copy_mode_enter_normal",
+  title = "Enter Copy Mode from Shell Normal Mode",
+  category = "Pane",
+  run = function()
+    enter(true)
   end,
 })
 
@@ -53,6 +73,26 @@ rex.action({
     queue("client.mode.exit_all")
   end,
 })
+
+-- i and a: leave copy mode for the prompt. Sent only when fish was in normal
+-- mode before, where the key switches it to insert.
+local function insert(name, key)
+  rex.action({
+    name = name,
+    title = "Leave Copy Mode (" .. key .. ")",
+    category = "Copy Mode",
+    run = function()
+      queue("pane.copy_mode.exit")
+      queue("client.mode.exit_all")
+      if from_normal then
+        queue("pane.send_key", { key = key })
+      end
+    end,
+  })
+end
+
+insert("copy_insert", "i")
+insert("copy_append", "a")
 
 -- v, V and ctrl+v: start (or end) the selection, and use the visual mode.
 local function visual(name, title, select_mode)
@@ -136,6 +176,8 @@ bind("enter", "copy_yank_selection")
 -- Rex's own D yanks to the end of the line and leaves copy mode.
 bind("shift+d", "copy_yank_to_eol")
 bind("q", "copy_mode_leave")
+bind("i", "copy_insert")
+bind("a", "copy_append")
 bind("esc", "copy_mode_leave")
 -- The keys that enter copy mode also leave it, so they can't stack a second mode.
 bind("ctrl+[BracketLeft]", "copy_mode_leave")
@@ -154,6 +196,8 @@ visual_bind("v", "copy_visual_char")
 visual_bind("shift+v", "copy_visual_line")
 visual_bind("ctrl+v", "copy_visual_block")
 visual_bind("q", "copy_mode_leave")
+visual_bind("i", "copy_insert")
+visual_bind("a", "copy_append")
 visual_bind("esc", "copy_mode_leave")
 visual_bind("ctrl+[BracketLeft]", "copy_mode_leave")
 visual_bind("ctrl+a>[", "copy_mode_leave")
