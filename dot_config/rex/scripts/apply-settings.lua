@@ -23,6 +23,8 @@ local settings = {
   ["interface.pane_padding.vertical"] = 20,
   -- which-key style hints after ctrl+a
   ["terminal.keyboard.sequence_hints"] = true,
+  -- No header strip (shell title + split/close buttons) above each pane.
+  ["interface.panes.headers"] = "hidden",
   -- Vertical tabs in a left sidebar (ctrl+j/k cycle them); toolbar on hover.
   ["interface.toolbar.layout"] = "left",
   ["interface.toolbar.auto_hide_toolbar"] = "on_hover",
