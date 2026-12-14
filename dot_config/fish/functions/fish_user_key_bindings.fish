@@ -19,7 +19,7 @@ function fish_user_key_bindings
     if set -q REX_BLOCK; and not set -q TMUX; and not set -q NVIM
         bind -M default escape __rex_copy_mode
         # K and ctrl+u in normal mode enter copy mode and go up a line or half a
-        # page. In insert mode ctrl+u keeps opening the Neovim scrollback; Rex
+        # page (k does too, on the first line: __tmux_vi_up). In insert mode ctrl+u keeps opening the Neovim scrollback; Rex
         # passes ctrl+u to fish (rex/scrollback.lua) so fish can tell the modes apart.
         bind -M default K '__rex_copy_move up'
         bind -M default ctrl-u '__rex_copy_move half_page_up'
@@ -35,6 +35,9 @@ function __tmux_vi_up
     if set -q TMUX TMUX_PANE; and test (commandline --line) -eq 1
         command tmux copy-mode -t $TMUX_PANE
         command tmux send-keys -t $TMUX_PANE -X cursor-up
+    else if set -q REX_BLOCK; and not set -q TMUX; and not set -q NVIM; and test (commandline --line) -eq 1
+        # Under Rex the same: k on the first line goes up through Rex's copy mode.
+        __rex_copy_move up
     else
         commandline -f up-line
     end
