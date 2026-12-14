@@ -2,12 +2,12 @@
 -- Rex's own copy mode handles its keys before the config sees them, so it
 -- can't take yiw, yt<char>, zz and the rest. Instead the pane's scrollback
 -- opens in nvim in a floating window, cursor on the last line:
---   ctrl+a [        open it (tmux prefix+[)
+--   ctrl+a ]        open it
 --   ctrl+a ctrl+u   open it half a page up (tmux.conf: bind C-u copy-mode -u)
 --   ctrl+u          at a prompt, the same; full-screen programs get the key
 -- Inside: all of vim; ctrl+u/d recentre (zz); a yank copies to the clipboard
 -- and closes; q, i or a closes. Settings: scripts/scrollback-nvim.lua.
--- Rex's copy mode: shift+cmd+c or ctrl+[ (bound below).
+-- Rex's copy mode: ctrl+[, ctrl+a [, ctrl+a ctrl+[ or shift+cmd+c (bound below).
 local util = require("util")
 
 local shells = { fish = true, zsh = true, bash = true, sh = true }
@@ -78,7 +78,7 @@ rex.action({
   end,
 })
 
-rex.bind("ctrl+a>[", "scrollback")
+rex.bind("ctrl+a>]", "scrollback")
 rex.bind("ctrl+a>ctrl+u", "scrollback", { start = "half_page_up" })
 
 -- Whether the block's program is on the alternate screen (nvim, pi, less,
@@ -124,4 +124,7 @@ end)
 -- ctrl+[ enters Rex's native copy mode, bound straight to the action as in
 -- omerxx's config: key handlers here get no client, so a Lua function can't
 -- start client actions. "[" opens a physical-key name, so name the key.
+-- ctrl+a [ is tmux's prefix+[; ctrl+a ctrl+[ is the same with ctrl held on.
 rex.bind("ctrl+[BracketLeft]", "pane.copy_mode.enter")
+rex.bind("ctrl+a>[", "pane.copy_mode.enter")
+rex.bind("ctrl+a>ctrl+[BracketLeft]", "pane.copy_mode.enter")
