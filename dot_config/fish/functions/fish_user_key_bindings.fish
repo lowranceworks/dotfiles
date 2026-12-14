@@ -14,6 +14,12 @@ function fish_user_key_bindings
     bind -M default j down-line
     bind -M default k __tmux_vi_up
 
+    # Under Rex, a second Esc (normal mode) enters Rex's copy mode. A fish in
+    # nvim's :terminal inherits Rex's env, but Esc there belongs to nvim.
+    if set -q REX_BLOCK; and not set -q TMUX; and not set -q NVIM
+        bind -M default escape __rex_copy_mode
+    end
+
     # Paste from the same clipboard used by tmux and Neovim.
     bind P fish_clipboard_paste
     bind p 'set -g fish_cursor_end_mode exclusive' forward-char 'set -g fish_cursor_end_mode inclusive' fish_clipboard_paste
