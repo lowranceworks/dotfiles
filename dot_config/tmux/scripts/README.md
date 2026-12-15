@@ -2,10 +2,17 @@
 
 ## sesh-list.sh
 
-- Feeds the `prefix + /` sesh picker (`tmux.sesh.conf`)
-- Prints `<target>\t<display>`: fzf shows and matches the display (`~/projects/` trimmed) and passes the real target to `sesh connect`
+- Feeds the sesh picker (`sesh-picker.sh`)
+- Prints `<target>\t<display>`: fzf shows and matches the display (`~/Projects/` trimmed) and passes the real target to `sesh connect`
 - `--find` lists directories via `fd` instead of sesh
-- `--worktrees` lists only git worktree rows, running or not (picker `ctrl-w`; `ctrl-s` is all)
+- `--worktrees` lists only git worktree rows, running or not (picker `ctrl-w`)
+- `--repos` lists only repo checkouts (not worktrees), each with its branch, one row per checkout (picker `ctrl-r`)
+
+## sesh-picker.sh
+
+- The fzf sesh picker, shared by tmux (`prefix + /`, a `display-popup` in `tmux.sesh.conf`) and Rex (`ctrl+a /`, via `rex/scripts/sesh-picker.sh`)
+- Opens on the full list; `ctrl-w` worktrees, `ctrl-r` repos, `ctrl-g` configs, `ctrl-x` zoxide, `ctrl-f` find. Pressing a view's key again goes back to the full list
+- `ctrl-d` kills the highlighted session (`tmux kill-session` under tmux, `sesh kill` under Rex)
 
 ## workmux-menu.sh
 

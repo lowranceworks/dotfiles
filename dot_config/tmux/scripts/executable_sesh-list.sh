@@ -6,13 +6,15 @@
 #
 # fzf shows and matches only <display> (--with-nth 2) and returns <target>
 # (--accept-nth 1), so a shortened label never reaches `sesh connect`.
-# <display> drops the ~/projects/ prefix: the part after it is what you
+# <display> drops the ~/Projects/ prefix (either case): the part after it is what you
 # type and need to see. <target> is the bare session name (no icon), which
 # `sesh connect`, `sesh preview`, and `tmux kill-session` all accept.
 #
 #   sesh-list.sh [sesh list flags]   sesh sessions (icons, duplicates hidden)
 #   sesh-list.sh --find              directories two levels under ~ (fd)
 #   sesh-list.sh --worktrees         worktree rows only (running or not)
+#   sesh-list.sh --repos             repo checkouts (not worktrees), each
+#                                    with its branch, one row per checkout
 #
 # With no flags (or --worktrees), git worktrees (<repo>__worktrees/<name> under ~/Projects)
 # are listed after the running sessions, as "<parent>/<repo> <glyph> <name>",
@@ -26,7 +28,8 @@ set -euo pipefail
 # the session path (<parent>/<repo>__worktrees/<wt>), so it reads
 # "<parent>/<repo> <glyph> <branch>" like plain repo rows; the target keeps the
 # real session name. The glyph + worktree name are painted Catppuccin Mocha
-# Mauve so they stand out from plain repo sessions. sesh's glyph,
+# Mauve (the starship worktree icon's purple); a plain checkout's branch icon +
+# name are Green, so the two kinds of row never share a color. sesh's glyph,
 # nf-md-source_branch (U+F062C), is shown as nf-md-pine_tree (U+F0405), the
 # worktree icon in the starship prompt (custom.git_kind). Worktree rows that
 # aren't sessions yet lead with nf-dev-git_branch (U+E725). Glyphs as UTF-8
@@ -35,7 +38,8 @@ branch_glyph=$(printf '\363\260\230\254')
 tree_glyph=$(printf '\363\260\220\205')
 worktree_icon=$(printf '\033[33m\356\234\245\033[39m')
 branch_icon=$(printf '\356\234\245')  # nf-dev-git_branch (U+E725), starship's branch icon
-mauve=$'\e[38;2;203;166;247m'
+mauve=$'\e[38;2;203;166;247m'  # Catppuccin Mocha Mauve #cba6f7: worktrees
+green=$'\e[38;2;166;227;161m'  # Catppuccin Mocha Green #a6e3a1: branches
 reset=$'\e[39m'
 worktree_root="$HOME/Projects"
 
@@ -64,10 +68,19 @@ if [[ "${1:-}" == "--worktrees" ]]; then
   shift
 fi
 
+# --repos keeps only rows that get a branch label: plain checkouts (not
+# linked worktrees, whose .git is a file), each checkout once, running session
+# first since sesh lists those before zoxide.
+only_repos=0
+if [[ "${1:-}" == "--repos" ]]; then
+  only_repos=1
+  shift
+fi
+
 wt_file=$(mktemp)
 trap 'rm -f "$wt_file"' EXIT
 # Before the pipeline below: awk reads the file as it starts.
-if [[ $# -eq 0 ]]; then
+if [[ $# -eq 0 && $only_repos -eq 0 ]]; then
   worktrees > "$wt_file"
 fi
 
@@ -76,8 +89,8 @@ if [[ "${1:-}" == "--find" ]]; then
     awk -v home="$HOME" -v OFS='\t' '{ d = $0; sub("^" home, "~", d); print "find", $0, d, "" }'
 else
   sesh list --icons --hide-duplicates --format $'{source}\t{session}\t{name}\t{path}' "$@"
-fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on="$mauve" -v off="$reset" \
-  -v bicon="$branch_icon" -v home="$HOME" -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" '
+fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on="$mauve" -v bon="$green" -v off="$reset" \
+  -v bicon="$branch_icon" -v home="$HOME" -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" -v only_repo="$only_repos" '
   BEGIN {
     while ((getline line < wtfile) > 0) {
       split(line, f, "\t"); n++
@@ -108,7 +121,7 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
     p = path; sub(/\/+$/, "", p)
     if (src == "tmux") running[p] = 1
     else worktree_rows()
-    sub(/~\/projects\//, "", disp)
+    sub(/~\/[Pp]rojects\//, "", disp)  # zoxide has both ~/projects and ~/Projects
     i = index(disp, " " glyph " ")
     if (i && path != "") {
       d = path; sub(/\/+$/, "", d); sub(/\/[^\/]*$/, "", d)  # dir holding the worktree
@@ -121,8 +134,16 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
     }
     # Glyph-less zoxide rows for a checkout would repeat its worktree row.
     if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
+    b = (!i && path != "") ? branch_of(path) : ""
+    if (only_repo) {
+      if (b == "") next
+      # macOS paths are case-insensitive: zoxide has ~/projects and ~/Projects.
+      k = p; if (k ~ /^~\//) k = home substr(k, 2); k = tolower(k)
+      if (k in seen) next
+      seen[k] = 1
+    }
     if (i) disp = substr(disp, 1, i) on tree substr(disp, i + 1 + length(glyph)) off
-    else if (path != "" && (b = branch_of(path)) != "") disp = disp " " on bicon " " b off
+    else if (b != "") disp = disp " " bon bicon " " b off
     print target, disp
   }
   END { worktree_rows() }'
