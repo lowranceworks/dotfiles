@@ -1,11 +1,13 @@
 ---
 name: cleanup-branch
-description: Clean up a branch and everything around it — its worktree, its Rex session, its remote ref, and its local branch. Use when the user wants to clean up after a PR is merged, or mentions "delete worktree" or "delete branch".
+description: Clean up a branch and everything around it — its worktree, its Rex session, its remote ref, and its local branch — for one branch or every merged one at once. Use when the user wants to clean up after a PR is merged, mentions "delete worktree" or "delete branch", or wants to prune, purge, or clean up all merged worktrees or branches.
 ---
 
 # Cleanup Branch
 
 Remove a branch once its PR is merged: its worktree, its Rex session, the local branch, and the remote ref.
+
+Selecting several rows, or `all`, is a **sweep**: steps 2–3 and 7–9 run once per branch, with a single confirmation in step 6. A sweep never forces anything. A branch that hits a problem is skipped and reported, and the sweep moves on to the next one.
 
 ## Workflow
 
@@ -41,15 +43,17 @@ Present a table of results to the user:
 | 1   | #42 | Fix login bug | MERGED | /path/to/worktree |
 | 2   | #39 | Old branch    | MERGED | —                 |
 
-Include all PRs found — merged, open, and those with no associated PR (show "—" for PR and title). Show "—" for worktree path when no worktree exists for that branch. Then ask: "Which branch should be cleaned up? (enter row number or PR number)" Resolve the selection to a `headRefName`, worktree path (or none), and continue from step 2.
+Include all PRs found — merged, open, and those with no associated PR (show "—" for PR and title). Show "—" for worktree path when no worktree exists for that branch. Then ask: "Which branches should be cleaned up? (row or PR numbers, or `all` for every MERGED row)" Resolve each selection to a `headRefName` and a worktree path (or none), then continue from step 2.
+
+`all` means MERGED rows only. Never select the main worktree. Never select the worktree this agent is running in (`git rev-parse --show-toplevel`): removing it kills the session doing the sweep. List it as skipped instead.
 
 ### 2. Check for uncommitted changes
 
-Run `git status --porcelain`. If output is non-empty, warn:
+For each selected worktree, run `git -C <path> status --porcelain`. If output is non-empty, warn:
 
 > "Uncommitted changes detected in this worktree. Stash or commit them, or use `workmux rm -f` to discard."
 
-Abort unless the user explicitly chooses `--force`.
+For a single branch, abort unless the user explicitly chooses `--force`. In a sweep, skip that branch and report it as dirty.
 
 ### 3. Verify the merge
 
@@ -59,7 +63,9 @@ Run:
 gh pr view --json number,state,mergedAt,title,headRefName
 ```
 
-- If `state` is not `"MERGED"`, abort: "PR #N is not merged (state: STATE). Aborting."
+In a sweep, check each branch by name from the main worktree: `gh pr list --head <branch> --state all --json number,state,headRefName`.
+
+- If `state` is not `"MERGED"`, abort: "PR #N is not merged (state: STATE). Aborting." In a sweep, skip that branch and report it instead.
 - Record `headRefName` (branch) and `number` for later steps.
 
 ### 4. Switch to the main worktree
@@ -104,6 +110,8 @@ Show the user exactly what will be removed:
 
 Ask: "Delete branch `<branch>`[and remove worktree at `<path>`]? (y/N)"
 
+For a sweep, show one table with a row per branch (branch, PR, worktree path, session), followed by the branches already skipped and why. Ask once: "Remove these N branches and their worktrees? (y/N)"
+
 Abort if the user declines.
 
 ### 7. Quit its agent gracefully
@@ -121,7 +129,7 @@ rex send-key -s "$session" -b "$block" ctrl+c   # clear any staged input first
 rex send-key -s "$session" -b "$block" ctrl+d   # pi exits on Ctrl-D when the input is empty
 ```
 
-Quitting first avoids killing a live process with the session teardown: pi exits on Ctrl-D (its `app.exit`, when the input is empty), which hands the pane back to its shell. If the input held text, Ctrl-D edits instead — hence the Ctrl-C first. If the agent is mid-turn it won't exit promptly; surface that to the user rather than tearing down around it, which kills the process.
+Quitting first avoids killing a live process with the session teardown: pi exits on Ctrl-D (its `app.exit`, when the input is empty), which hands the pane back to its shell. If the input held text, Ctrl-D edits instead — hence the Ctrl-C first. If the agent is mid-turn it won't exit promptly; surface that to the user rather than tearing down around it, which kills the process. In a sweep, re-check the block's foreground after a moment. If it is still `pi`, skip that branch and report it as busy.
 
 ### 8. Remove the worktree and/or branch
 
@@ -144,16 +152,7 @@ Fallbacks:
 git branch -d <branch>
 ```
 
-If `-d` fails (squash-merge), offer: `git branch -D <branch>`.
-
-Alternatively, for bulk cleanup of all merged branches at once:
-
-```sh
-gh poi --state merged --dry-run   # preview
-gh poi --state merged             # delete
-```
-
-Use `gh poi lock <branch>` to protect any branch that should be kept.
+If `-d` fails (squash-merge), offer: `git branch -D <branch>`. In a sweep, step 3 already confirmed the PR is MERGED, so `git branch -D` is safe without asking again.
 
 ### 9. Delete remote branch
 
@@ -167,6 +166,8 @@ git ls-remote --heads origin <branch> | grep -q . && git push origin --delete <b
 
 Note the branch deleted, and the worktree and session removed (if applicable).
 
+For a sweep, report two lists: the branches cleaned, and the branches skipped with the reason for each (dirty, not merged, agent busy, current worktree, or a failed command).
+
 ## Completion criterion
 
-The branch is gone locally and from `origin`, its worktree no longer appears in `git worktree list`, and no Rex session is rooted at its path.
+Every cleaned branch is gone locally and from `origin`, its worktree no longer appears in `git worktree list`, and no Rex session is rooted at its path. Every selected branch that wasn't cleaned is listed as skipped, with its reason.
