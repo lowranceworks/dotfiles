@@ -135,9 +135,11 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
     # Glyph-less zoxide rows for a checkout would repeat its worktree row.
     if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
     b = (!i && path != "") ? branch_of(path) : ""
-    if (only_repo) {
-      if (b == "") next
-      # macOS paths are case-insensitive: zoxide has ~/projects and ~/Projects.
+    if (only_repo && b == "") next
+    # One row per directory. macOS paths are case-insensitive, and zoxide keeps
+    # ~/projects and ~/Projects apart, which sesh --hide-duplicates compares
+    # exactly. The first row wins: running sessions come before zoxide.
+    if (p != "") {
       k = p; if (k ~ /^~\//) k = home substr(k, 2); k = tolower(k)
       if (k in seen) next
       seen[k] = 1
