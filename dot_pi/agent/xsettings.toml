@@ -1,0 +1,3 @@
+[appearance]
+pi.theme = "catppuccin-latte/catppuccin-frappe"
+pi.hideThinkingBlock = true
