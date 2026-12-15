@@ -12,7 +12,21 @@ customCommands:
     description: "Open file in nvim (vertical split)"
     command: 'if [ -n "$TMUX" ]; then tmux split-window -h "nvim {{.SelectedPath | quote}}"; else rex split -- nvim {{.SelectedPath | quote}}; fi'
     output: none
+worktree:
+  # Fallback parent dir for new worktrees. Lazygit also offers the parent dir
+  # of any existing worktree, so repos that already have a workmux
+  # worktree get <repo>__worktrees offered too. lazygit has no {project}
+  # placeholder, so this can't match workmux's default exactly.
+  defaultPath: "../worktrees"
 gui:
+  # Worktrees get their own panel instead of a tab behind Files
+  sidePanels:
+    - [status]
+    - [files, submodules]
+    - [worktrees]
+    - [branches, remotes, tags]
+    - [commits, reflog]
+    - [stash]
   # Use the mocha catppuccin theme
   theme:
     activeBorderColor:
