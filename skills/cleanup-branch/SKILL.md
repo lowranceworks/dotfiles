@@ -1,124 +1,85 @@
 ---
 name: cleanup-branch
-description: Clean up merged git worktrees across every repo under ~/Projects — each worktree, its Rex session, its local branch, and its remote ref. Use when the user wants to clean up after a PR is merged, mentions "delete worktree" or "delete branch", or wants to prune, purge, or clean up merged worktrees or branches, in one repo or all of them.
+description: Clean up merged git worktrees across every repo under ~/Projects — each worktree, its Rex session and agent, its local branch, and its remote ref. Use when the user wants to clean up after a PR is merged, mentions "delete worktree" or "delete branch", or wants to prune, purge, or clean up merged worktrees or branches, in one repo or all of them.
 ---
 
 # Cleanup Branch
 
-Find every linked git worktree under `~/Projects`, then remove the ones whose PRs are merged, along with each one's Rex session, local branch, and remote ref.
+Find every linked git worktree under `~/Projects`, then remove the ones whose PRs are merged, along with each one's agent, Rex session, local branch, and remote ref. Two bundled scripts do the work: `scripts/scan-worktrees.sh` decides what is safe, and `scripts/remove-worktrees.sh` removes it. Run both; don't redo their steps by hand.
 
-The scope is all of `~/Projects` unless the user names a repo or branch. In that case, filter the scan to it. Selecting several rows, or `all`, is a **sweep**. A sweep never forces anything: a row that hits a problem is skipped and reported, and the sweep moves on.
+The scope is all of `~/Projects` unless the user names a repo or branch. In that case, filter the scan rows to it.
 
 ## Workflow
 
 ### 1. Scan
 
-Run the bundled scan from the current directory. It needs to know which worktree it runs in, so it can exclude that one:
+Run the scan from the current directory. It needs to know which worktree it runs in, so it can exclude that one. Save its output to a file: the removal reads the same rows.
 
 ```sh
-<skill-dir>/scripts/scan-worktrees.sh            # all of ~/Projects
-<skill-dir>/scripts/scan-worktrees.sh <root>     # another root
+<skill-dir>/scripts/scan-worktrees.sh > "$TMPDIR/cleanup-scan.tsv"          # all of ~/Projects
+<skill-dir>/scripts/scan-worktrees.sh <root> > "$TMPDIR/cleanup-scan.tsv"   # another root
 ```
 
-It fetches each repo with linked worktrees and checks every worktree against that repo's PRs. It prints one TSV row per worktree: `repo main default path branch head pr verdict dirty`. The header comment in the script defines each verdict. In short:
+It fetches each repo with linked worktrees and checks every worktree against that repo's PRs, in about 20 seconds for ~150 repos. It prints one TSV row per worktree: `repo main default path branch head pr verdict dirty`. The header comment in the script defines each verdict. In short:
 
 | Verdict | Meaning | Selectable |
 | --- | --- | --- |
 | `merged` | PR merged, and the worktree has nothing newer than the PR head | yes; `all` picks these unless dirty |
 | `prunable` | the worktree directory is already gone | yes; `all` picks these |
-| `in-default` | no PR, and HEAD is already in the default branch (also true of a branch never committed to) | only by name |
-| `after-merge`, `open`, `closed`, `no-pr` | holds work that isn't merged | only by name, after the user confirms that work will be lost |
-| `current`, `default` | the worktree running this skill, or one with the default branch checked out | never |
+| `in-default` | no PR, and HEAD is already in the default branch (also true of a branch never committed to) | only by number |
+| `after-merge`, `open`, `closed`, `no-pr` | holds work that isn't merged | only by number, after the user confirms that work will be lost |
+| `current`, `default` | the worktree running this skill, or one with the default branch checked out (removing it would delete that branch) | never |
 
-Show a table grouped by repo, with `merged` rows first. Number every selectable row, list `current` and `default` rows unnumbered, shorten `head` to 7 characters, and show paths relative to `~/Projects`:
+Number the selectable rows in this order: `merged`, `prunable`, `in-default`, `after-merge`, `closed`, `no-pr`, `open`, sorted by repo within each group. Save the numbering to a file, so the user's numbers map back to exact rows. Show the `merged` rows in full, one row per worktree; with many worktrees in one repo, a row may list several branches. Summarize the other groups by repo with their row numbers. List `current` and `default` rows unnumbered. Mark dirty rows, and note any reused branch name such as `dev`: the remote is only deleted if it hasn't moved.
 
-| #   | Repo                 | Branch     | PR  | Verdict | Dirty | Worktree                        |
-| --- | -------------------- | ---------- | --- | ------- | ----- | ------------------------------- |
-| 1   | campaignhelm/gcp-tf  | add-x      | #10 | merged  |       | campaignhelm/gcp-tf__worktrees/add-x |
+Then ask: "Which should be cleaned up? (row numbers, or `all` for the N merged rows that aren't dirty) Each one's worktree, agent, Rex session, and local branch go; its remote branch goes too unless it has newer commits."
 
-Ask: "Which should be cleaned up? (row numbers, or `all` for every merged row that isn't dirty)"
+That question lists everything a removal does, so the user's answer is the confirmation. Ask again only when the selection includes rows that hold unmerged work (`after-merge`, `closed`, `no-pr`, `open`), or dirty rows. Name those rows and say their uncommitted changes or unmerged commits will be lost. A yes there means running those rows with `--force`.
 
-A branch with no worktree isn't in the scan. If the user names one, check its PR with `gh pr list --head <branch> --state all` in that repo, then run steps 5–6 for the branch alone.
-
-### 2. Confirm once
-
-Show the rows to be removed (repo, branch, PR, worktree path), then the rows already left out and why. Ask once: "Remove these N worktrees and their branches? (y/N)". Abort if the user declines.
-
-Every command from here on runs against the row's **main checkout** (the `main` column: the first `git worktree list` entry, which holds the `.git` directory). It may be on any branch. Use `git -C <main>`, or `cd <main>` for `workmux` and `gh`.
-
-### 3. Re-check for uncommitted changes
-
-Time has passed since the scan, so run `git -C <path> status --porcelain` again just before removing each worktree. If anything shows up, skip the row and report it as dirty. For a single branch the user named, warn:
-
-> "Uncommitted changes detected in this worktree. Stash or commit them, or use `workmux rm -f` to discard."
-
-Then continue only if the user explicitly chooses `--force`.
-
-### 4. Quit agents in the worktrees
-
-Build a map of every Rex block's foreground program and directory, once per sweep:
+`all` means the rows where `verdict` is `merged` or `prunable` and `dirty` is `no`:
 
 ```sh
-rex ls --json | jq -r '.sessions[].session_id' | while read -r s; do
-  for b in $(rex block ls -s "$s" -q --short=false); do
-    rex block call -s "$s" -b "$b" process |
-      jq -r --arg s "$s" --arg b "$b" '[$s, $b, .foreground.argv0, .foreground.cwd] | @tsv'
-  done
-done
+awk -F'\t' 'NR == 1 || (($8 == "merged" || $8 == "prunable") && $9 == "no")' "$TMPDIR/cleanup-scan.tsv"
 ```
 
-Match blocks to worktrees by directory (the cwd equals the worktree path or sits under it), not by session label: handles like `dev` repeat across repos. Never touch `$REX_BLOCK`. For each `pi` block in a selected worktree:
+A branch with no worktree isn't in the scan. If the user names one, check its PR with `gh pr list --head <branch> --state all` in that repo, delete it with `git branch -d` (`-D` only if the PR is merged), and delete its remote branch as in step 2's rule.
+
+### 2. Remove
+
+Pipe the selected scan rows, unchanged, to the removal script. Run the confirmed unmerged or dirty rows in a separate call with `--force`:
 
 ```sh
-rex send-key -s "$session" -b "$block" ctrl+c   # clear any staged input first
-rex send-key -s "$session" -b "$block" ctrl+d   # pi exits on Ctrl-D when the input is empty
+<selected rows> | <skill-dir>/scripts/remove-worktrees.sh
+<confirmed rows> | <skill-dir>/scripts/remove-worktrees.sh --force
 ```
 
-Quitting first avoids killing a live process during the session teardown. pi exits on Ctrl-D when its input is empty and hands the pane back to its shell. If the input held text, Ctrl-D edits instead, which is why Ctrl-C comes first. A mid-turn agent won't exit promptly: re-check the block's foreground after a moment. If it is still `pi`, skip that row and report it as busy.
+For each row, the script:
 
-### 5. Remove the worktree and local branch
+1. Skips it if it has uncommitted changes, checking again right before removal (without `--force`).
+2. Quits any `pi` agent working in the worktree (Ctrl-C, then Ctrl-D). It never touches `$REX_BLOCK`. Rex blocks are matched by their directory, not their session label, because handles like `dev` repeat across repos. If an agent is mid-turn and doesn't exit, it skips the row as `agent busy` rather than killing it.
+3. Removes the worktree. Under `<repo>__worktrees/`, it uses `workmux rm -f --keep-branch <directory name>`, which also closes the Rex session. Everything else, or anything workmux refuses, goes to `git worktree remove`, which won't remove a dirty worktree unless `--force` is given.
+4. Deletes the local branch with `git branch -d`. It uses `-D` only for `merged` and `prunable` rows (squash merges make `-d` refuse) or under `--force`. Otherwise it keeps the branch and says so.
+5. Deletes the remote branch only if it still points at the row's `head` or an ancestor of it. A remote with newer commits is kept and reported.
 
-- **Under `<repo>__worktrees/`** (made by workmux): run `workmux rm <handle>` from the main checkout. That closes the Rex session, removes the worktree, and deletes the local branch. Find the handle by matching the row's path in `workmux list`. Don't derive it from the branch name: they can differ.
-- **Anywhere else** (`.claude/worktrees/`, `.worktrees/`), or **detached**: `git -C <main> worktree remove <path>`. workmux doesn't manage these, so report any Rex session still rooted there.
-- **`prunable`**: `git -C <main> worktree prune`.
+Then, for each repo touched, it prunes the worktree list and fast-forwards the main checkout if that checkout is on the default branch and clean. It reports directories under `__worktrees/` that aren't worktrees, and never deletes them. Finally it removes empty `__worktrees` directories under `CLEANUP_ROOT` (default `~/Projects`).
 
-Then delete the local branch if it still exists (skip detached rows):
+Its output is one TSV row per input row, `repo branch path result detail`, with `result` either `cleaned` or `skipped`, then a `== tidy` section.
 
-```sh
-git -C <main> show-ref --verify --quiet refs/heads/<branch> && git -C <main> branch -d <branch>
-```
+### 3. Verify
 
-If `-d` refuses (squash merges do this), a `merged` row may use `git branch -D`: its PR is merged and the worktree held nothing newer. For any other verdict, ask first.
+Run the scan again. No cleaned row's path should appear in it, and every other row should be unchanged. If a skipped row's cause is now fixed, such as an agent that finished its turn, offer to run that row again.
 
-### 6. Delete the remote branch
+### 4. Report
 
-Delete it only if it still points at what was merged. A reused name like `dev` may have moved on remotely:
+Group by repo:
 
-```sh
-remote=$(git -C <main> ls-remote --heads origin "refs/heads/<branch>" | cut -f1)
-```
-
-- Empty: GitHub already deleted it. Nothing to do.
-- Equal to the row's `head`, or an ancestor of it (`git -C <main> merge-base --is-ancestor "$remote" <head>`): `git -C <main> push origin --delete <branch>`.
-- Anything else: leave it, and report "remote has newer commits".
-
-### 7. Tidy up
-
-For each repo touched:
-
-- Run `git -C <main> worktree prune`.
-- If the main checkout is on the default branch and clean, update it: `git -C <main> pull --ff-only`. Pull from `upstream <default>` if that remote exists.
-
-Then remove `__worktrees` directories left empty (rmdir only removes empty ones):
-
-```sh
-find ~/Projects -mindepth 2 -maxdepth 3 -type d -name '*__worktrees' -empty -exec rmdir {} +
-```
-
-### 8. Report
-
-Group by repo, then give two lists: the rows cleaned, and the rows skipped with the reason for each (dirty, busy agent, remote has newer commits, or a failed command). Mention any Rex sessions left rooted in a removed directory.
+- Counts: worktrees removed, local branches deleted, remote branches deleted, and remote branches GitHub had already deleted.
+- Rows skipped, each with its reason.
+- Remote branches kept because they have newer commits.
+- Local branches kept because they aren't merged.
+- Repos not fast-forwarded, and why.
+- Stray directories, and any Rex blocks left in a removed directory.
 
 ## Completion criterion
 
-Every cleaned row's worktree is gone from `git worktree list`, its local branch is gone, and its remote branch is gone unless it had moved on. No `pi` process was killed by the teardown. Every selected row that wasn't cleaned is listed as skipped, with its reason.
+Every cleaned row's worktree is gone from `git worktree list`, its local branch is gone unless it was reported as kept, and its remote branch is gone unless it had moved on. No `pi` process was killed by the teardown. Every selected row that wasn't cleaned is listed as skipped, with its reason.
