@@ -32,11 +32,11 @@ set -euo pipefail
 # name are Green, so the two kinds of row never share a color. sesh's glyph,
 # nf-md-source_branch (U+F062C), is shown as nf-md-pine_tree (U+F0405), the
 # worktree icon in the starship prompt (custom.git_kind). Worktree rows that
-# aren't sessions yet lead with nf-dev-git_branch (U+E725). Glyphs as UTF-8
+# aren't sessions yet lead with nf-fa-folder_o (U+F114). Glyphs as UTF-8
 # bytes so the script stays ASCII.
 branch_glyph=$(printf '\363\260\230\254')
 tree_glyph=$(printf '\363\260\220\205')
-worktree_icon=$(printf '\033[33m\356\234\245\033[39m')
+worktree_icon=$(printf '\033[33m\357\204\224\033[39m')  # nf-fa-folder_o (U+F114), sesh's own folder icon
 branch_icon=$(printf '\356\234\245')  # nf-dev-git_branch (U+E725), starship's branch icon
 mauve=$'\e[38;2;203;166;247m'  # Catppuccin Mocha Mauve #cba6f7: worktrees
 green=$'\e[38;2;166;227;161m'  # Catppuccin Mocha Green #a6e3a1: branches

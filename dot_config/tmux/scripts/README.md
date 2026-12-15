@@ -11,7 +11,7 @@
 ## sesh-picker.sh
 
 - The fzf sesh picker, shared by tmux (`prefix + /`, a `display-popup` in `tmux.sesh.conf`) and Rex (`ctrl+a /`, via `rex/scripts/sesh-picker.sh`)
-- Opens on the full list; `ctrl-w` worktrees, `ctrl-r` repos, `ctrl-g` configs, `ctrl-x` zoxide, `ctrl-f` find. Pressing a view's key again goes back to the full list
+- Opens on the full list; `ctrl-s` open sessions (Rex's under Rex, tmux's under tmux), `ctrl-w` worktrees, `ctrl-r` repos, `ctrl-x` zoxide, `ctrl-f` find. Pressing a view's key again goes back to the full list
 - `ctrl-d` kills the highlighted session (`tmux kill-session` under tmux, `sesh kill` under Rex)
 
 ## workmux-menu.sh

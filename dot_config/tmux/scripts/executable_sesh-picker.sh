@@ -30,9 +30,9 @@ view() {
   fi")
 }
 
+view ctrl-s '💻  ' -t  # open sessions: Rex's under Rex, tmux's under tmux
 view ctrl-w '🌳  ' --worktrees
 view ctrl-r '📚  ' --repos
-view ctrl-g '⚙️  ' -c
 view ctrl-x '📁  ' -z
 view ctrl-f '🔎  ' --find
 
@@ -43,7 +43,7 @@ exec fzf \
     --with-shell 'bash -c' \
     --delimiter '\t' --with-nth 2 \
     --no-sort --ansi --border-label ' sesh ' --prompt "$default_prompt" \
-    --header '  ^w worktrees ^r repos ^g configs ^x zoxide ^f find ^d kill  (same key again: back)' \
+    --header '  ^s sessions ^w worktrees ^r repos ^x zoxide ^f find ^d kill' \
     --bind "start:reload($list)" \
     --bind 'enter:become(sesh connect {1} || { printf "\nPress enter to close"; read -r _; })' \
     --bind 'tab:down,btab:up' \
