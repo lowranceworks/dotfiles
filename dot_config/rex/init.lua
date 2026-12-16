@@ -1,5 +1,6 @@
 -- Rex config. Apply with `rex config reload` or ctrl+a shift+r.
--- App settings (theme, font, padding) live in scripts/apply-settings.lua.
+-- App settings (theme, font, padding) are written by chezmoi:
+-- .chezmoiscripts/run_onchange_after_17-rex-settings.sh.tmpl in the dotfiles repo.
 -- Pi and Claude Code resume after a restart through Rex's built-in rules.
 require("keys")
 require("scrollback")

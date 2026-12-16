@@ -1,0 +1,97 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+# shellcheck shell=bash
+
+# Rex app settings (Settings window), written to its preferences domain.
+# Keybindings and behavior live in ~/.config/rex/*.lua; these are the GUI
+# settings Rex keeps in UserDefaults instead. Re-runs when this file or the
+# theme changes. Restart Rex to pick them up.
+# custom-themes.json: {{ include "apps/rex/custom-themes.json" | sha256sum }}
+#
+# To capture a change made in the Settings window:
+#   defaults read com.superlogical.rex | grep <key>
+# and update the value here. Imported themes: re-export Workspace.customThemes
+# (raw bytes) to apps/rex/custom-themes.json.
+
+set -euo pipefail
+
+if [ -n "${CI:-}" ]; then
+    echo "Skipping due to \$CI"
+    exit
+fi
+
+domain=com.superlogical.rex
+w() { defaults write "$domain" "$@"; }
+
+# Skip onboarding and one-time prompts so they can't override the below.
+w Onboarding.firstRun -string "done"
+w Shortcuts.newSessionSwapPrompt -string asked
+w Shortcuts.tabMoveArrowsPrompt -string asked
+
+# Themes: Catppuccin Mocha (imported from Ghostty's theme file) for dark,
+# built-in Merino for light; interface follows the theme.
+w Workspace.customThemes -data "$(xxd -p "{{ .chezmoi.sourceDir }}/apps/rex/custom-themes.json" | tr -d '\n')"
+w Workspace.darkThemeID -string custom-10DE6115-36A9-4A11-A277-DBA363C2D632
+w Workspace.lightThemeID -string merino-light
+w Workspace.interfaceStyle -string useTheme
+
+# Terminal: CommitMono 16, block cursor, padding 30x20.
+w Workspace.terminalFontName -string CommitMono
+w Workspace.terminalFontPointSize -float 16
+w Workspace.terminalCursorStyle -string block
+w Workspace.terminalCursorBlinkUsesCustomInterval -bool false
+w Workspace.terminalCursorBlinkIntervalMilliseconds -int 500
+w Workspace.terminalPaddingX -float 30
+w Workspace.terminalPaddingY -float 20
+w Workspace.showsKeySequenceHints -bool false
+# Name tabs from the shell's title (fish_title), not program + path.
+w Workspace.prefersGeneratedTitles -bool false
+
+# Layout: tabs above, toolbar always shown, compact panes without headers.
+w Workspace.tabStyle -string horizontal
+w Workspace.tabBarEdge -string top
+w Workspace.toolbarBehavior -string alwaysShow
+w Workspace.tabsFillAvailableSpace -bool false
+w Workspace.tabIconCount -int 3
+w Workspace.tabIconTintMode -string off
+w Workspace.shellIconTheme -string themed
+w Workspace.paneDensity -string compact
+w Workspace.paneHeaderVisibility -string never
+w Workspace.showsPaneHeaders -bool false
+w Workspace.sidebarPosition -string left
+w Workspace.sidebarWidth -float 263
+w Workspace.sidebarCollapsed -bool false
+w Workspace.activityGrouping -string priority
+
+# Window: 30% transparency (Developer > Experimental > Advanced appearance,
+# then Interface > Appearance > Advanced customization).
+w Workspace.experiments.isAdvancedAppearanceEnabled -bool true
+w Workspace.usesAdvancedCustomization -bool true
+w Workspace.windowTransparencyPercent -int 30
+w Workspace.windowBlurPercent -int 0
+w Workspace.windowBrightnessPercent -int 0
+w Workspace.windowSaturationPercent -int 100
+w Workspace.showsSpecularHighlights -bool true
+w Workspace.usesInactiveWindowStyles -bool false
+# Pin the terminal grid to the top of the pane.
+w Workspace.experiments.terminalGridAnchor -string top
+
+# Remote hosts and server.
+w Workspace.sshAgentChoice -string system
+w rex.client.remoteControl -bool true
+w rex.developer-mode-enabled -bool true
+w rex.agents.names-sessions -bool true
+w rex.server.run-mode -string bundled
+w rex.server.automatic-restart-enabled -bool true
+w rex.server.block-plugin-reload-enabled -bool false
+w rex.server.tailnet-enabled -bool true
+w rex.server.web-client-origin-patterns -array https://rex.superlogical.com
+
+# Updates.
+w SUEnableAutomaticChecks -bool true
+w SUAutomaticallyUpdate -bool true
+
+if pgrep -xq Rex; then
+    echo "Rex settings written; restart Rex to apply them."
+fi
+{{ end -}}

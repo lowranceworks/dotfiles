@@ -2,3 +2,5 @@
 .config/raycast
 # Cy's tmux-ops skill became rex-ops
 .config/cy/skills/tmux-ops.md
+# Rex app settings moved to .chezmoiscripts/run_onchange_after_17-rex-settings.sh.tmpl
+.config/rex/scripts/apply-settings.lua

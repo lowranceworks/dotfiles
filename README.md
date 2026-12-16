@@ -4,7 +4,7 @@ macOS dotfiles managed with [chezmoi](https://www.chezmoi.io/): XDG-compliant la
 
 ## Stack
 
-- **Terminal**: [Rex](https://www.superlogical.com/rex) (terminal + multiplexer; `dot_config/rex/`, settings in `dot_config/rex/scripts/apply-settings.lua`)
+- **Terminal**: [Rex](https://www.superlogical.com/rex) (terminal + multiplexer; `dot_config/rex/`, app settings in `.chezmoiscripts/run_onchange_after_17-rex-settings.sh.tmpl`)
 - **Font**: [Monaspace](https://monaspace.githubnext.com/)
 - **Color scheme**: [Catppuccin Mocha](https://github.com/catppuccin/catppuccin)
 - **Shell**: [Fish](https://fishshell.com)
