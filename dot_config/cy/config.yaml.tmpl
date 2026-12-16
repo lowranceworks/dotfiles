@@ -28,6 +28,9 @@ controller:
   # Ends at 16:00: the after-hours local model (local_llm) starts then.
   work_hours: { days: mon-fri, start: "08:00", end: "16:00" }
   remind_every: 1h
+  # false = Jira-only: Cy never drives tmux/workmux/Rex or Pi sessions,
+  # but still triages items, comments, and changes Jira status.
+  dev_sessions: false
 
 # Jira is the source of truth for status; Cy mirrors each item note into
 # the folder for its status every 10 minutes.
