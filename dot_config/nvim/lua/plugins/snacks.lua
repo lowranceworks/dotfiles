@@ -437,8 +437,8 @@ return {
     -- Add keymaps for buffer operations that BufferLine provided
     vim.keymap.set("n", "<leader>bo", "<cmd>BufferCloseOthers<cr>", { desc = "Close other buffers" })
 
-    -- Open the explorer sidebar on startup, keeping focus on the main window.
-    -- Skipped for diff mode, stdin, git commit/rebase messages, and when the
+    -- Open the explorer sidebar on startup. Plain `nvim` puts the cursor in
+    -- its list; `nvim <file>` keeps it in the file. Skipped for diff mode, stdin, git commit/rebase messages, and when the
     -- explorer is already open (e.g. `nvim <dir>` hijacks into it).
     vim.api.nvim_create_autocmd("VimEnter", {
       group = vim.api.nvim_create_augroup("snacks_explorer_autostart", { clear = true }),
@@ -452,7 +452,7 @@ return {
         end
         vim.schedule(function()
           if #Snacks.picker.get({ source = "explorer" }) == 0 then
-            Snacks.explorer({ focus = false })
+            Snacks.explorer({ focus = vim.fn.argc() == 0 and "list" or false })
           end
         end)
       end,
