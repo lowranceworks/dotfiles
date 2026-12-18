@@ -52,6 +52,7 @@ sketchybar \
 
 # Left
 source "$ITEM_DIR/apple.sh"
+source "$ITEM_DIR/rex.sh"
 # source "$ITEM_DIR/aerospace.sh"
 
 # Center
