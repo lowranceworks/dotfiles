@@ -53,10 +53,12 @@ key-mapping.preset = 'qwerty'
 
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 
-# Mouse follows focus when focused window changes
+# Mouse follows focus when focused window changes; SketchyBar's Rex items
+# follow it too.
 on-focus-changed = [
   'move-mouse window-lazy-center',
-] 
+  'exec-and-forget ~/.config/sketchybar/plugins/rex.sh --poke',
+]
 
 # Gaps between windows (inner-*) and between monitor edges (outer-*).
 # Possible values:
