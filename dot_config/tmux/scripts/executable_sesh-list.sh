@@ -129,8 +129,14 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
       else if (d ~ /\/\.[^\/]*$/) sub(/\/[^\/]*$/, "", d)    # <repo>/.worktrees -> <repo>
       sub(/\/[^\/]*$/, "", d)                              # <repo> -> its parent
       m = split(d, a, "/"); s = index(disp, target)
-      if (m && a[m] != "" && s) disp = substr(disp, 1, s - 1) a[m] "/" substr(disp, s)
+      # Names that already carry the parent (<parent>/<repo> <glyph> ...) keep it once.
+      if (m && a[m] != "" && s && substr(disp, s, i - s) !~ /\//) disp = substr(disp, 1, s - 1) a[m] "/" substr(disp, s)
       i = index(disp, " " glyph " ")
+    } else if (src == "tmux" && p ~ /^\// && target !~ /\//) {
+      # A running session named after its directory alone ("dotfiles")
+      # shows the parent too, like every other row.
+      n2 = split(p, a, "/"); s = index(disp, target)
+      if (n2 > 2 && a[n2] == target && a[n2 - 1] != "" && s) disp = substr(disp, 1, s - 1) a[n2 - 1] "/" substr(disp, s)
     }
     # Glyph-less zoxide rows for a checkout would repeat its worktree row.
     if (only_wt && !i && !(src == "tmux" && p in is_wt)) next
