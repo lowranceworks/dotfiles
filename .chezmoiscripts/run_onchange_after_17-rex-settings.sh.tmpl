@@ -28,11 +28,12 @@ w Onboarding.firstRun -string "done"
 w Shortcuts.newSessionSwapPrompt -string asked
 w Shortcuts.tabMoveArrowsPrompt -string asked
 
-# Themes: Catppuccin Mocha (imported from Ghostty's theme file) for dark,
-# built-in Merino for light; interface follows the theme.
+# Themes (Ghostty theme files in ~/.config/rex/themes): Catppuccin Mocha for
+# dark, Catppuccin Latte Warm (Latte accents on a cream background) for light;
+# interface follows the theme.
 w Workspace.customThemes -data "$(xxd -p "{{ .chezmoi.sourceDir }}/apps/rex/custom-themes.json" | tr -d '\n')"
 w Workspace.darkThemeID -string custom-10DE6115-36A9-4A11-A277-DBA363C2D632
-w Workspace.lightThemeID -string merino-light
+w Workspace.lightThemeID -string custom-4F66370D-A5EE-4506-BC15-2F17F6606D41
 w Workspace.interfaceStyle -string useTheme
 
 # Terminal: CommitMono 16, block cursor, padding 30x20.
