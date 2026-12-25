@@ -11,12 +11,25 @@ rex.action({
   end,
 })
 
+-- Back to the previous session, from Rex's own focus history. `sesh last`
+-- guesses recency from pane size timestamps, which a session switch often
+-- leaves alone, so it picked the wrong session about half the time.
+-- focus_history.reverse records every switch (sidebar, picker, keys), and
+-- not_session_id skips focus changes within this session. It moves only the
+-- server's focus, so have the client show the session too.
 rex.action({
   name = "sesh_last",
-  title = "Sesh Last Session",
+  title = "Last Session",
   category = "Sessions",
   run = function(ctx)
-    util.exec(ctx, { "sesh", "last" })
+    local r, err = rex.call("focus_history.reverse", { not_session_id = ctx.session_id })
+    if r == nil then
+      error(err, 0)
+    end
+    if not r.reversed then
+      error("No previous session", 0)
+    end
+    util.perform(ctx, "session.select", { session_id = r.session_id, window_id = r.window_id })
   end,
 })
 
