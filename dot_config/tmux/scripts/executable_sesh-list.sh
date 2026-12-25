@@ -42,6 +42,9 @@ mauve=$'\e[38;2;203;166;247m'  # Catppuccin Mocha Mauve #cba6f7: worktrees
 green=$'\e[38;2;166;227;161m'  # Catppuccin Mocha Green #a6e3a1: branches
 reset=$'\e[39m'
 worktree_root="$HOME/Projects"
+# The row for this directory, running or not, leads every list it appears in.
+# fzf runs with --no-sort, so it also stays first among matches as you type.
+pinned_dir="$HOME/workmux"
 
 # "<path>\t<parent>/<repo>\t<name>" for every worktree checkout.
 worktrees() {
@@ -90,12 +93,18 @@ if [[ "${1:-}" == "--find" ]]; then
 else
   sesh list --icons --hide-duplicates --format $'{source}\t{session}\t{name}\t{path}' "$@"
 fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on="$mauve" -v bon="$green" -v off="$reset" \
-  -v bicon="$branch_icon" -v home="$HOME" -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" -v only_repo="$only_repos" '
+  -v bicon="$branch_icon" -v home="$HOME" -v icon="$worktree_icon" -v wtfile="$wt_file" -v only_wt="$only_worktrees" -v only_repo="$only_repos" -v pin="$pinned_dir" '
   BEGIN {
     while ((getline line < wtfile) > 0) {
       split(line, f, "\t"); n++
       wpath[n] = f[1]; is_wt[f[1]] = 1; wdisp[n] = icon " " f[2] " " on tree " " f[3] off
     }
+    pin = tolower(pin)
+  }
+  # Rows are held until the end so the pinned directory can go first.
+  function emit(row, key) {
+    if (key == pin && pinned == "") pinned = row
+    else out[++nout] = row
   }
   # The branch a plain checkout is on, read from .git/HEAD (no git per row:
   # the list has hundreds). In a linked worktree .git is a file, so it has none.
@@ -114,10 +123,10 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
   function worktree_rows(   k) {
     if (done) return
     done = 1
-    for (k = 1; k <= n; k++) if (!(wpath[k] in running)) print wpath[k], wdisp[k]
+    for (k = 1; k <= n; k++) if (!(wpath[k] in running)) emit(wpath[k] OFS wdisp[k], tolower(wpath[k]))
   }
   {
-    src = $1; target = $2; disp = $3; path = $4
+    src = $1; target = $2; disp = $3; path = $4; key = ""
     p = path; sub(/\/+$/, "", p)
     if (src == "tmux") running[p] = 1
     else worktree_rows()
@@ -146,12 +155,16 @@ fi | awk -F'\t' -v OFS='\t' -v glyph="$branch_glyph" -v tree="$tree_glyph" -v on
     # ~/projects and ~/Projects apart, which sesh --hide-duplicates compares
     # exactly. The first row wins: running sessions come before zoxide.
     if (p != "") {
-      k = p; if (k ~ /^~\//) k = home substr(k, 2); k = tolower(k)
-      if (k in seen) next
-      seen[k] = 1
+      key = p; if (key ~ /^~\//) key = home substr(key, 2); key = tolower(key)
+      if (key in seen) next
+      seen[key] = 1
     }
     if (i) disp = substr(disp, 1, i) on tree substr(disp, i + 1 + length(glyph)) off
     else if (b != "") disp = disp " " bon bicon " " b off
-    print target, disp
+    emit(target OFS disp, key)
   }
-  END { worktree_rows() }'
+  END {
+    worktree_rows()
+    if (pinned != "") print pinned
+    for (r = 1; r <= nout; r++) print out[r]
+  }'
