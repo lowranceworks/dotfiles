@@ -11,25 +11,15 @@ rex.action({
   end,
 })
 
--- Back to the previous session, from Rex's own focus history. `sesh last`
--- guesses recency from pane size timestamps, which a session switch often
--- leaves alone, so it picked the wrong session about half the time.
--- focus_history.reverse records every switch (sidebar, picker, keys), and
--- not_session_id skips focus changes within this session. It moves only the
--- server's focus, so have the client show the session too.
+-- ctrl+a l: jump to the workmux session (~/workmux), the hub for hopping
+-- between worktree sessions. sesh connect switches to it, or creates it if it
+-- isn't running.
 rex.action({
-  name = "sesh_last",
-  title = "Last Session",
+  name = "sesh_workmux",
+  title = "Workmux Session",
   category = "Sessions",
   run = function(ctx)
-    local r, err = rex.call("focus_history.reverse", { not_session_id = ctx.session_id })
-    if r == nil then
-      error(err, 0)
-    end
-    if not r.reversed then
-      error("No previous session", 0)
-    end
-    util.perform(ctx, "session.select", { session_id = r.session_id, window_id = r.window_id })
+    util.exec(ctx, { "sesh", "connect", util.home .. "/workmux" })
   end,
 })
 
@@ -59,6 +49,6 @@ rex.action({
 })
 
 rex.bind("ctrl+a>/", "sesh_pick")
-rex.bind("ctrl+a>l", "sesh_last")
+rex.bind("ctrl+a>l", "sesh_workmux")
 rex.bind("ctrl+a>9", "sesh_root")
 rex.bind("ctrl+a>u", "sesh_url")      -- tmux-fzf-url's prefix+u
