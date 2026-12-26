@@ -30,3 +30,15 @@ scope = "global"
 source = "DietrichGebert/ponytail"
 skills = ["ponytail"]
 scope = "global"
+
+# smnatale's Claude skills, tracking main. `path` must name one skill
+# directory (skills 0.2.1 doesn't scan claude/.claude/skills/*/), so each
+# skill gets its own entry.
+{{- range list "align" "bro" "corrections" "how" "nvim-walkthrough" "recap" "refocus" "regrets" "repro" "review-loop" "rex-dev" "second-opinion" "split-pr" "unslop" "why" }}
+
+[[skill]]
+source = "smnatale/dotfiles"
+path = "claude/.claude/skills/{{ . }}"
+ref = "main"
+scope = "global"
+{{- end }}
