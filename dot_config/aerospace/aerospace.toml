@@ -4,6 +4,19 @@
 # It's not necessary to copy all keys to your config.
 # If the key is missing in your config, "default-config.toml" will serve as a fallback
 
+# See: https://nikitabobko.github.io/AeroSpace/guide#config-version
+config-version = 2
+
+# Workspaces that stay alive while empty (sketchybar shows each one).
+# Version 1 inferred these from the alt-<key> bindings below; version 2
+# keeps none unless they're listed, so keep this in step with the bindings.
+persistent-workspaces = [
+  "1", "2", "3", "4",
+  "Q", "W", "E", "R",
+  "A", "S", "D", "F",
+  "Z", "X", "C", "V",
+]
+
 # You can use it to add commands that run after login to macOS user session.
 # 'start-at-login' needs to be 'true' for 'after-login-command' to work
 # Available commands: https://nikitabobko.github.io/AeroSpace/commands
