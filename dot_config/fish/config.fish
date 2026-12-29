@@ -54,6 +54,12 @@ set -gx FZF_DEFAULT_COMMAND "fd -H -E '.git'" # Use fd for fzf, showing hidden f
 
 set -gx VISUAL nvim
 
+# Rex supports OSC 8 links (Cmd+click), but Pi doesn't recognize
+# TERM_PROGRAM=rex, so it would print each Markdown link as "text (url)".
+if test "$TERM_PROGRAM" = rex
+    set -gx PI_HYPERLINKS 1
+end
+
 # go configuration with goenv
 set -gx GOENV_ROOT $HOME/.goenv
 set -gx PATH $HOME/go/bin $PATH # User's Go workspace binaries
