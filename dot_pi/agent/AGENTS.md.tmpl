@@ -14,6 +14,21 @@ ready-for-review PR. Do not automatically mark it ready afterward. If draft
 creation is unsupported or verification fails, stop and report the blocker;
 never fall back to a ready PR.
 
+Every mention of a pull request in a reply is a Markdown link to its full URL,
+e.g. `[k8s-platform #29](https://github.com/owner/k8s-platform/pull/29)`. This
+includes PRs you created, reviewed, found, or are citing, and every place they
+appear:
+
+- Table cells: the PR column of a table of PRs links each row's PR.
+- Lists, headings, and prose.
+- Repeat mentions: a later short `#32` is still a link, even if it was linked
+  earlier in the same reply.
+
+Never give a bare `#123`, a `repo #123` without a URL, or a PR title alone. If
+you don't know the URL, look it up (`gh pr view <number> -R owner/repo --json
+url -q .url`) rather than leaving it out. Before sending a reply, check that
+no PR mention is left unlinked.
+
 ## Changing a skill's behaviour
 
 All session skills in `~/.agents/skills/` are installed by the `skills` CLI
