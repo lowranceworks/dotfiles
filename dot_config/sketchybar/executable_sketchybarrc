@@ -62,10 +62,11 @@ source "$ITEM_DIR/rex.sh"
 source "$ITEM_DIR/calendar.sh"
 source "$ITEM_DIR/battery.sh"
 source "$ITEM_DIR/network.sh"
-source "$ITEM_DIR/cpu_usage.sh"
-source "$ITEM_DIR/gpu.sh"
-source "$ITEM_DIR/ram.sh"
-source "$ITEM_DIR/swap.sh"
+# Disabled; uncomment to show them again.
+# source "$ITEM_DIR/cpu_usage.sh"
+# source "$ITEM_DIR/gpu.sh"
+# source "$ITEM_DIR/ram.sh"
+# source "$ITEM_DIR/swap.sh"
 
 ############## FINALIZING THE SETUP ##############
 sketchybar --update
