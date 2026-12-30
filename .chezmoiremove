@@ -4,3 +4,6 @@
 .config/cy/skills/tmux-ops.md
 # Rex app settings moved to .chezmoiscripts/run_onchange_after_17-rex-settings.sh.tmpl
 .config/rex/scripts/apply-settings.lua
+# SketchyBar's Rex tab items were dropped; rex-session.lua replaces rex-windows.lua
+.config/sketchybar/plugins/rex-windows.lua
+.config/sketchybar/plugins/rex-icon.swift
