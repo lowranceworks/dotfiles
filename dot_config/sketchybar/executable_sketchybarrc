@@ -60,6 +60,7 @@ source "$ITEM_DIR/rex.sh"
 
 # Right
 source "$ITEM_DIR/calendar.sh"
+source "$ITEM_DIR/battery.sh"
 source "$ITEM_DIR/network.sh"
 source "$ITEM_DIR/cpu_usage.sh"
 source "$ITEM_DIR/gpu.sh"
