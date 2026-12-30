@@ -247,6 +247,16 @@ run = ["move-node-to-workspace V", "layout v_tiles"]
 if.app-id = 'com.bitwarden.desktop'
 run = ["move-node-to-workspace V", "layout v_tiles"]
 
+# ChatGPT: by name, since the Safari web app's ID ends in a random UUID
+# (com.apple.Safari.WebApp.<uuid>); this also catches the native app.
+[[on-window-detected]]
+if.app-name-regex-substring = '^ChatGPT$'
+run = ["move-node-to-workspace S", "layout v_tiles"]
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = "move-node-to-workspace Q"
+
 [[on-window-detected]]
 if.app-id = 'com.anthropic.claudefordesktop'
 run = ["move-node-to-workspace S", "layout v_tiles"]
